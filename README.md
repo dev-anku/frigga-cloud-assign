@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 2 (authentication) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
+> **Status:** Phase 4 (status pipeline) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
 
 ## Problem
 
@@ -26,18 +26,18 @@ Implemented so far:
 - MongoDB connection helper with graceful shutdown
 - JWT authentication (register, login, current user) with hashed passwords and Zod validation
 - `protect` middleware that resolves the authenticated user from a bearer token
+- Application CRUD (company, role, location, job link, salary range, notes, dates) with per-user ownership
+- Status pipeline with validated transitions and append-only status history
 - Centralized error handling with a consistent JSON response shape
 - React + Vite + Tailwind client with API connectivity check
 - ESLint, Prettier, and API integration tests
 
 Planned (see [ROADMAP.md](./ROADMAP.md)):
 
-- Per-user data isolation across application endpoints
-- Application CRUD (company, role, location, job link, salary range, notes)
-- Status pipeline with immutable status history
 - Search, filter, sort, and server-side pagination
 - Dashboard insights via MongoDB aggregation (status breakdown, weekly activity, follow-ups)
-- Client and server validation with clear error messages
+- React application UI, auth pages, and dashboard
+- Client-side form validation with clear error messages
 
 ## Technologies
 
@@ -196,16 +196,26 @@ npm run lint           # ESLint
 npm run format:check   # Prettier check
 ```
 
-Current tests cover the health endpoint, the 404 error shape, and the full auth flow (register, duplicate email, validation, login, invalid credentials, and protected `/me` access). Tests use `mongodb-memory-server`, so no local database is needed. Integration tests for ownership isolation, status transitions, pagination/search, and dashboard aggregation are added as those phases land.
+Current tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, and status transitions/history. Tests use `mongodb-memory-server`, so no local database is needed. Integration tests for search/pagination and dashboard aggregation are added as those phases land.
 
 ## API overview
 
-| Method | Endpoint             | Description                        |
-| ------ | -------------------- | ---------------------------------- |
-| `GET`  | `/api/health`        | Service and database status        |
-| `POST` | `/api/auth/register` | Create an account, returns a JWT   |
-| `POST` | `/api/auth/login`    | Authenticate, returns a JWT        |
-| `GET`  | `/api/auth/me`       | Current user (requires bearer JWT) |
+| Method   | Endpoint                       | Description                              |
+| -------- | ------------------------------ | ---------------------------------------- |
+| `GET`    | `/api/health`                  | Service and database status              |
+| `POST`   | `/api/auth/register`           | Create an account, returns a JWT         |
+| `POST`   | `/api/auth/login`              | Authenticate, returns a JWT              |
+| `GET`    | `/api/auth/me`                 | Current user (requires bearer JWT)       |
+| `GET`    | `/api/applications`            | List the user's applications             |
+| `POST`   | `/api/applications`            | Create an application                    |
+| `GET`    | `/api/applications/:id`        | Get one application                      |
+| `PATCH`  | `/api/applications/:id`        | Update editable fields                   |
+| `DELETE` | `/api/applications/:id`        | Delete an application                    |
+| `PATCH`  | `/api/applications/:id/status` | Move an application through the pipeline |
+
+All `/api/applications` routes require `Authorization: Bearer <token>` and operate only on the authenticated user's data.
+
+Status transitions: `wishlist → applied → interview → offer → rejected`, with `applied → offer`, `interview → rejected`, and other forward/rejection combinations allowed per the central transition map. `rejected` is terminal.
 
 More endpoints are added in later phases; see [ROADMAP.md](./ROADMAP.md).
 
@@ -215,7 +225,8 @@ _Screenshots and a short demo GIF will be added once the core UI is built (Phase
 
 ## Known limitations
 
-- Application features (CRUD, pipeline, dashboard) are not implemented yet.
+- Dashboard, search/filter/pagination, and the full React UI are not implemented yet.
+- Application list currently returns all of the user's applications (pagination lands in Phase 5).
 - No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
 - No rate limiting on auth endpoints yet.
 - No deployment is included; the app runs locally.

@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 2 / 14 phases complete (~14%)
+**Overall progress:** 4 / 14 phases complete (~29%)
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -29,21 +29,21 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] Zod validation for auth inputs
 - [x] Tests: register, login, duplicate email, invalid credentials, protected route
 
-## Phase 3 — Applications CRUD (backend) `[ ]`
+## Phase 3 — Applications CRUD (backend) `[x]`
 
-- [ ] `Application` model + indexes
-- [ ] Create, list, get, update, delete endpoints
-- [ ] Ownership guards on every operation
-- [ ] Validation for create/update payloads
-- [ ] Tests incl. cross-user access isolation
+- [x] `Application` model + indexes
+- [x] Create, list, get, update, delete endpoints
+- [x] Ownership guards on every operation
+- [x] Validation for create/update payloads
+- [x] Tests incl. cross-user access isolation
 
-## Phase 4 — Status pipeline `[ ]`
+## Phase 4 — Status pipeline `[x]`
 
-- [ ] Allowed status transitions map
-- [ ] `PATCH /api/applications/:id/status`
-- [ ] Append-only `statusHistory`
-- [ ] Reject invalid transitions
-- [ ] Tests for valid/invalid transitions and history
+- [x] Allowed status transitions map
+- [x] `PATCH /api/applications/:id/status`
+- [x] Append-only `statusHistory`
+- [x] Reject invalid transitions
+- [x] Tests for valid/invalid transitions and history
 
 ## Phase 5 — Query: search, filter, sort, pagination `[ ]`
 

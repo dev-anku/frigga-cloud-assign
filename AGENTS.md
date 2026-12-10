@@ -56,7 +56,7 @@ server/tests  API integration tests
 - Use `ApiError` + `asyncHandler`; never leak raw stack traces or send ad-hoc 500s.
 - **Ownership:** every application read/write must filter by the authenticated `userId`. Never trust an id from the client alone.
 - **Validation:** validate all input at the boundary with Zod before it reaches services or models.
-- **State machine:** status transitions are validated centrally; `statusHistory` is append-only.
+- **State machine:** status transitions are validated centrally (`server/src/utils/constants.js`); `statusHistory` is append-only.
 - **Auth:** `protect` middleware verifies the bearer JWT, loads the user, and sets `req.user`. Use `req.user._id` for ownership. Never return `passwordHash`.
 - Add MongoDB indexes for the fields used by filters/sorts (e.g. `{ userId, status }`, `{ userId, followUpDate }`).
 
