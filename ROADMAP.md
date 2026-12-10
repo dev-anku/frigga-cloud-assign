@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 4 / 14 phases complete (~29%)
+**Overall progress:** 6 / 14 phases complete (~43%)
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -45,20 +45,20 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] Reject invalid transitions
 - [x] Tests for valid/invalid transitions and history
 
-## Phase 5 — Query: search, filter, sort, pagination `[ ]`
+## Phase 5 — Query: search, filter, sort, pagination `[x]`
 
-- [ ] Search by company/role
-- [ ] Filter by status
-- [ ] Sort by allowed fields
-- [ ] Server-side pagination with `meta`
-- [ ] Tests for each query option
+- [x] Search by company/role
+- [x] Filter by status
+- [x] Sort by allowed fields
+- [x] Server-side pagination with `meta`
+- [x] Tests for each query option
 
-## Phase 6 — Dashboard aggregation `[ ]`
+## Phase 6 — Dashboard aggregation `[x]`
 
-- [ ] `GET /api/dashboard/summary` (counts by status)
-- [ ] `GET /api/dashboard/activity` (applications per week)
-- [ ] `GET /api/dashboard/followups` (upcoming + overdue)
-- [ ] Tests for aggregation results
+- [x] `GET /api/dashboard/summary` (counts by status)
+- [x] `GET /api/dashboard/activity` (applications per week)
+- [x] `GET /api/dashboard/followups` (upcoming + overdue)
+- [x] Tests for aggregation results
 
 ## Phase 7 — Frontend foundation `[ ]`
 

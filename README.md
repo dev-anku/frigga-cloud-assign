@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 4 (status pipeline) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
+> **Status:** Phase 6 (dashboard aggregation) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
 
 ## Problem
 
@@ -28,14 +28,14 @@ Implemented so far:
 - `protect` middleware that resolves the authenticated user from a bearer token
 - Application CRUD (company, role, location, job link, salary range, notes, dates) with per-user ownership
 - Status pipeline with validated transitions and append-only status history
+- Search, filter, sort, and server-side pagination with `meta` (page, limit, total, totalPages)
+- Dashboard insights via MongoDB aggregation: status breakdown, weekly activity, and follow-ups
 - Centralized error handling with a consistent JSON response shape
 - React + Vite + Tailwind client with API connectivity check
 - ESLint, Prettier, and API integration tests
 
 Planned (see [ROADMAP.md](./ROADMAP.md)):
 
-- Search, filter, sort, and server-side pagination
-- Dashboard insights via MongoDB aggregation (status breakdown, weekly activity, follow-ups)
 - React application UI, auth pages, and dashboard
 - Client-side form validation with clear error messages
 
@@ -196,7 +196,7 @@ npm run lint           # ESLint
 npm run format:check   # Prettier check
 ```
 
-Current tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, and status transitions/history. Tests use `mongodb-memory-server`, so no local database is needed. Integration tests for search/pagination and dashboard aggregation are added as those phases land.
+Current tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, search/filter/sort/pagination, and dashboard aggregation. Tests use `mongodb-memory-server`, so no local database is needed.
 
 ## API overview
 
@@ -212,8 +212,23 @@ Current tests cover the health endpoint, the 404 error shape, the full auth flow
 | `PATCH`  | `/api/applications/:id`        | Update editable fields                   |
 | `DELETE` | `/api/applications/:id`        | Delete an application                    |
 | `PATCH`  | `/api/applications/:id/status` | Move an application through the pipeline |
+| `GET`    | `/api/dashboard/summary`       | Counts by status and total               |
+| `GET`    | `/api/dashboard/activity`      | Applications created per week            |
+| `GET`    | `/api/dashboard/followups`     | Upcoming and overdue follow-ups          |
 
-All `/api/applications` routes require `Authorization: Bearer <token>` and operate only on the authenticated user's data.
+All `/api/applications` and `/api/dashboard` routes require `Authorization: Bearer <token>` and operate only on the authenticated user's data.
+
+`GET /api/applications` supports:
+
+| Query    | Example            | Notes                                                                                                           |
+| -------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `page`   | `?page=2`          | Default `1`                                                                                                     |
+| `limit`  | `?limit=20`        | Default `10`, max `100`                                                                                         |
+| `search` | `?search=acme`     | Case-insensitive match on company or role                                                                       |
+| `status` | `?status=applied`  | One of the pipeline statuses                                                                                    |
+| `sort`   | `?sort=-createdAt` | `createdAt`, `updatedAt`, `company`, `role`, `status`, `appliedDate`, `followUpDate`; prefix `-` for descending |
+
+The list response includes `meta: { page, limit, total, totalPages }`. `GET /api/dashboard/activity` accepts `?weeks=8` (1–26).
 
 Status transitions: `wishlist → applied → interview → offer → rejected`, with `applied → offer`, `interview → rejected`, and other forward/rejection combinations allowed per the central transition map. `rejected` is terminal.
 
@@ -225,8 +240,8 @@ _Screenshots and a short demo GIF will be added once the core UI is built (Phase
 
 ## Known limitations
 
-- Dashboard, search/filter/pagination, and the full React UI are not implemented yet.
-- Application list currently returns all of the user's applications (pagination lands in Phase 5).
+- The React UI (auth, applications, dashboard pages) is not implemented yet.
+- Weekly activity is bucketed by `createdAt` in UTC, not by `appliedDate`.
 - No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
 - No rate limiting on auth endpoints yet.
 - No deployment is included; the app runs locally.

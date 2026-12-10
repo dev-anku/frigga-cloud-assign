@@ -1,6 +1,7 @@
 import { Application } from '../models/application.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { STATUS_TRANSITIONS } from '../utils/constants.js';
+import { escapeRegExp } from '../utils/escapeRegExp.js';
 
 function ensureSalaryRange(salaryMin, salaryMax) {
   if (salaryMin != null && salaryMax != null && salaryMax < salaryMin) {
@@ -8,6 +9,16 @@ function ensureSalaryRange(salaryMin, salaryMax) {
       { field: 'salaryMax', message: 'salaryMax must be greater than or equal to salaryMin' },
     ]);
   }
+}
+
+function buildSort(sort) {
+  if (!sort) {
+    return { createdAt: -1 };
+  }
+
+  const descending = sort.startsWith('-');
+  const field = descending ? sort.slice(1) : sort;
+  return { [field]: descending ? -1 : 1 };
 }
 
 export async function createApplication(userId, data) {
@@ -26,8 +37,37 @@ export async function createApplication(userId, data) {
   });
 }
 
-export async function listApplications(userId) {
-  return Application.find({ userId }).sort({ createdAt: -1 });
+export async function listApplications(
+  userId,
+  { page = 1, limit = 10, search, status, sort } = {},
+) {
+  const filter = { userId };
+
+  if (status) {
+    filter.status = status;
+  }
+
+  if (search) {
+    const pattern = new RegExp(escapeRegExp(search), 'i');
+    filter.$or = [{ company: pattern }, { role: pattern }];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [applications, total] = await Promise.all([
+    Application.find(filter).sort(buildSort(sort)).skip(skip).limit(limit),
+    Application.countDocuments(filter),
+  ]);
+
+  return {
+    applications,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    },
+  };
 }
 
 export async function getApplication(userId, applicationId) {

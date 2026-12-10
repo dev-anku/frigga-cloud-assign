@@ -55,7 +55,7 @@ server/tests  API integration tests
   - Error: `{ "success": false, "message": string, "errors"?: { field, message }[] }`
 - Use `ApiError` + `asyncHandler`; never leak raw stack traces or send ad-hoc 500s.
 - **Ownership:** every application read/write must filter by the authenticated `userId`. Never trust an id from the client alone.
-- **Validation:** validate all input at the boundary with Zod before it reaches services or models.
+- **Validation:** validate all input at the boundary with Zod before it reaches services or models. Use `validate` for bodies and `validateQuery` for query strings (it sets `req.validatedQuery`; Express 5 `req.query` is read-only).
 - **State machine:** status transitions are validated centrally (`server/src/utils/constants.js`); `statusHistory` is append-only.
 - **Auth:** `protect` middleware verifies the bearer JWT, loads the user, and sets `req.user`. Use `req.user._id` for ownership. Never return `passwordHash`.
 - Add MongoDB indexes for the fields used by filters/sorts (e.g. `{ userId, status }`, `{ userId, followUpDate }`).

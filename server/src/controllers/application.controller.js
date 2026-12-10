@@ -19,11 +19,12 @@ export const create = asyncHandler(async (req, res) => {
 });
 
 export const list = asyncHandler(async (req, res) => {
-  const applications = await listApplications(req.user._id);
+  const { applications, meta } = await listApplications(req.user._id, req.validatedQuery);
 
   res.status(200).json({
     success: true,
     data: { applications },
+    meta,
   });
 });
 
