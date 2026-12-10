@@ -1,0 +1,230 @@
+# JobTrail
+
+JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
+
+> **Status:** Phase 2 (authentication) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
+
+## Problem
+
+Job hunting means applying to many companies across job boards and emails. Candidates lose track of where they applied, what stage each application reached, and when to follow up. Missed follow-ups and forgotten interviews cost real opportunities.
+
+## Solution
+
+JobTrail stores each application with its key details and lets users move it through:
+
+```
+Wishlist → Applied → Interview → Offer → Rejected
+```
+
+Status changes are recorded in an append-only history, and a dashboard summarizes activity and upcoming follow-ups.
+
+## Features
+
+Implemented so far:
+
+- Express API with a `/api/health` endpoint
+- MongoDB connection helper with graceful shutdown
+- JWT authentication (register, login, current user) with hashed passwords and Zod validation
+- `protect` middleware that resolves the authenticated user from a bearer token
+- Centralized error handling with a consistent JSON response shape
+- React + Vite + Tailwind client with API connectivity check
+- ESLint, Prettier, and API integration tests
+
+Planned (see [ROADMAP.md](./ROADMAP.md)):
+
+- Per-user data isolation across application endpoints
+- Application CRUD (company, role, location, job link, salary range, notes)
+- Status pipeline with immutable status history
+- Search, filter, sort, and server-side pagination
+- Dashboard insights via MongoDB aggregation (status breakdown, weekly activity, follow-ups)
+- Client and server validation with clear error messages
+
+## Technologies
+
+| Layer    | Technology                                                                       |
+| -------- | -------------------------------------------------------------------------------- |
+| Frontend | React, Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form, Zod |
+| Backend  | Node.js, Express, MongoDB, Mongoose, Zod, JWT, bcryptjs                          |
+| Tooling  | ESLint, Prettier, Vitest, Supertest, mongodb-memory-server                       |
+
+## Architecture
+
+```
+React (Vite)  ──HTTP/JSON──▶  Express API  ──Mongoose──▶  MongoDB
+```
+
+Request flow inside the API:
+
+```
+route → controller → service → model
+                 ↘ validation (Zod)
+                 ↘ ApiError → error middleware → JSON response
+```
+
+### Project structure
+
+```
+jobtrail/
+├─ client/
+│  ├─ src/
+│  │  ├─ api/          # HTTP client and endpoint functions
+│  │  ├─ components/   # shared UI components
+│  │  ├─ context/      # auth and app-wide state
+│  │  ├─ features/     # feature modules (auth, applications, dashboard)
+│  │  ├─ hooks/        # custom hooks
+│  │  ├─ lib/          # validators, formatters, constants
+│  │  ├─ pages/        # route pages
+│  │  └─ routes/       # router and protected routes
+├─ server/
+│  ├─ src/
+│  │  ├─ config/       # environment and database config
+│  │  ├─ controllers/  # request handlers
+│  │  ├─ middleware/   # auth, validation, error handling
+│  │  ├─ models/       # Mongoose schemas
+│  │  ├─ routes/       # API routes
+│  │  ├─ services/     # business logic
+│  │  ├─ utils/        # ApiError, asyncHandler, helpers
+│  │  ├─ validators/   # Zod schemas
+│  │  ├─ app.js
+│  │  └─ server.js
+│  └─ tests/           # API integration tests
+├─ AGENTS.md
+├─ ROADMAP.md
+└─ README.md
+```
+
+### API response shape
+
+Success:
+
+```json
+{ "success": true, "message": "Optional message", "data": {} }
+```
+
+Error:
+
+```json
+{
+  "success": false,
+  "message": "Something went wrong",
+  "errors": [{ "field": "email", "message": "Invalid email" }]
+}
+```
+
+## Prerequisites
+
+- **Node.js** 20+ and npm
+- **MongoDB** 7+ running locally (or a MongoDB Atlas connection string)
+
+## Setup and installation
+
+### 1. Clone and install
+
+```bash
+git clone <your-repository-url>
+cd jobtrail
+npm run install:all
+```
+
+`install:all` installs root tooling plus `client` and `server` dependencies.
+
+### 2. Configure environment
+
+```bash
+cp server/.env.example server/.env
+```
+
+Edit `server/.env` and set a real `JWT_SECRET`.
+
+Client config is optional; the Vite dev server proxies `/api` to the API, so no `.env` is needed for local development. To override the API URL:
+
+```bash
+cp client/.env.example client/.env
+```
+
+## Environment variables
+
+### Server (`server/.env`)
+
+| Variable         | Default                              | Description                                      |
+| ---------------- | ------------------------------------ | ------------------------------------------------ |
+| `NODE_ENV`       | `development`                        | Runtime mode                                     |
+| `PORT`           | `5000`                               | API port                                         |
+| `MONGO_URI`      | `mongodb://127.0.0.1:27017/jobtrail` | MongoDB connection string                        |
+| `CLIENT_ORIGIN`  | `http://localhost:5173`              | Allowed CORS origin                              |
+| `JWT_SECRET`     | dev fallback                         | Token signing secret; **required** in production |
+| `JWT_EXPIRES_IN` | `7d`                                 | Token lifetime                                   |
+
+### Client (`client/.env`, optional)
+
+| Variable       | Default | Description                               |
+| -------------- | ------- | ----------------------------------------- |
+| `VITE_API_URL` | `/api`  | API base URL (proxied by Vite by default) |
+
+## Running the application
+
+### Local development
+
+```bash
+# Start MongoDB locally first, then:
+npm run dev
+```
+
+- Client: http://localhost:5173
+- API: http://localhost:5000
+- Health check: http://localhost:5000/api/health
+
+Run one side only:
+
+```bash
+npm run dev:server
+npm run dev:client
+```
+
+### Production build
+
+```bash
+npm run build          # builds client into client/dist
+npm start              # runs the API from server/
+```
+
+## Testing
+
+```bash
+npm test               # server test suite (Vitest + Supertest)
+npm run lint           # ESLint
+npm run format:check   # Prettier check
+```
+
+Current tests cover the health endpoint, the 404 error shape, and the full auth flow (register, duplicate email, validation, login, invalid credentials, and protected `/me` access). Tests use `mongodb-memory-server`, so no local database is needed. Integration tests for ownership isolation, status transitions, pagination/search, and dashboard aggregation are added as those phases land.
+
+## API overview
+
+| Method | Endpoint             | Description                        |
+| ------ | -------------------- | ---------------------------------- |
+| `GET`  | `/api/health`        | Service and database status        |
+| `POST` | `/api/auth/register` | Create an account, returns a JWT   |
+| `POST` | `/api/auth/login`    | Authenticate, returns a JWT        |
+| `GET`  | `/api/auth/me`       | Current user (requires bearer JWT) |
+
+More endpoints are added in later phases; see [ROADMAP.md](./ROADMAP.md).
+
+## Screenshots / demo
+
+_Screenshots and a short demo GIF will be added once the core UI is built (Phase 14)._
+
+## Known limitations
+
+- Application features (CRUD, pipeline, dashboard) are not implemented yet.
+- No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
+- No rate limiting on auth endpoints yet.
+- No deployment is included; the app runs locally.
+- MongoDB must be available for local runs (tests use an in-memory server).
+
+## Roadmap
+
+See [ROADMAP.md](./ROADMAP.md) for the phase-by-phase plan and progress.
+
+## License
+
+This project is built for a Software Developer Intern assignment at Frigga Cloud.
