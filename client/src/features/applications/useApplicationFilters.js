@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { ALL_STATUSES } from '../../lib/status.js';
 
 export const DEFAULT_SORT = '-createdAt';
@@ -20,7 +18,7 @@ function parseState(params) {
   const rawPage = Number.parseInt(params.get('page') ?? '1', 10);
 
   return {
-    search: params.get('search')?.trim() ?? '',
+    search: params.get('search') ?? '',
     status: ALL_STATUSES.includes(rawStatus) ? rawStatus : '',
     sort: SORT_OPTIONS.some((option) => option.value === rawSort) ? rawSort : DEFAULT_SORT,
     page: Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1,
@@ -31,25 +29,6 @@ function parseState(params) {
 export function useApplicationFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const state = parseState(searchParams);
-  const [searchInput, setSearchInput] = useState(state.search);
-  const debouncedSearch = useDebouncedValue(searchInput, 300);
-
-  useEffect(() => {
-    const current = searchParams.get('search')?.trim() ?? '';
-
-    if (debouncedSearch === current) {
-      return;
-    }
-
-    const next = new URLSearchParams(searchParams);
-    if (debouncedSearch) {
-      next.set('search', debouncedSearch);
-    } else {
-      next.delete('search');
-    }
-    next.delete('page');
-    setSearchParams(next, { replace: true });
-  }, [debouncedSearch, searchParams, setSearchParams]);
 
   const apply = (patch, { resetPage = true } = {}) => {
     const next = new URLSearchParams(searchParams);
@@ -70,8 +49,8 @@ export function useApplicationFilters() {
   };
 
   const clearFilters = () => {
-    setSearchInput('');
     const next = new URLSearchParams(searchParams);
+    next.delete('search');
     next.delete('status');
     next.delete('page');
     next.delete('view');
@@ -80,8 +59,8 @@ export function useApplicationFilters() {
 
   return {
     ...state,
-    searchInput,
-    setSearchInput,
+    searchInput: state.search,
+    setSearchInput: (search) => apply({ search }),
     setStatus: (status) => apply({ status }),
     setSort: (sort) => apply({ sort }),
     setPage: (page) => apply({ page }, { resetPage: false }),

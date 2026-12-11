@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 12 / 14 phases complete (~86%)
+**Overall progress:** 14 / 14 phases complete (100%)
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -105,20 +105,21 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] Accessibility basics (labels, focus states)
 - [x] Consistent design system tweaks
 
-## Phase 13 — Testing `[~]`
+## Phase 13 — Testing `[x]`
 
 - [x] Backend integration suite complete
-- [x] Key frontend component tests (applications, detail drawer, dashboard, status trail)
-- [ ] Manual test checklist documented
-- [ ] Bug fixes from testing
+- [x] Key frontend component tests (applications, detail drawer, dashboard, status trail, auth session)
+- [x] Manual test checklist documented in `TESTING.md`
+- [x] Manual browser pass completed (2026-12-11)
+- [x] Bug fixes from testing (URL sync, date normalization, status guard, follow-up totals, cache clearing, redirects, undated sorting, skip link)
 
-## Phase 14 — Docs, seed & final review `[ ]`
+## Phase 14 — Docs, seed & final review `[x]`
 
-- [ ] Seed script with demo data
-- [ ] README screenshots/demo
-- [ ] Known limitations documented
-- [ ] Final lint/build/test pass
-- [ ] Public GitHub repository ready
+- [x] Seed script with demo data
+- [x] README screenshots/demo
+- [x] Known limitations documented
+- [x] Final lint/build/test pass
+- [x] Public GitHub repository ready
 
 ## Pending / backlog
 

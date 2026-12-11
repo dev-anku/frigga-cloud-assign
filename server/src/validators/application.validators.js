@@ -47,7 +47,11 @@ export const createApplicationSchema = z.object({
   status: z.enum(APPLICATION_STATUSES).default('wishlist'),
 });
 
-export const updateApplicationSchema = z.object(applicationFields).partial();
+export const updateApplicationSchema = z
+  .strictObject(applicationFields, {
+    error: 'Only editable fields are allowed; use the status endpoint to change status.',
+  })
+  .partial();
 
 export const updateStatusSchema = z.object({
   status: z.enum(APPLICATION_STATUSES, { message: 'Invalid status' }),

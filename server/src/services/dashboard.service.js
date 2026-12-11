@@ -62,25 +62,22 @@ export async function getFollowUps(userId) {
   const todayStart = startOfDayUTC(new Date());
   const weekAhead = addDaysUTC(todayStart, 7);
   const fields = 'company role status followUpDate';
+  const baseFilter = { userId, status: { $ne: 'rejected' } };
+  const upcomingFilter = {
+    ...baseFilter,
+    followUpDate: { $ne: null, $gte: todayStart, $lt: weekAhead },
+  };
+  const overdueFilter = {
+    ...baseFilter,
+    followUpDate: { $ne: null, $lt: todayStart },
+  };
 
-  const [upcoming, overdue] = await Promise.all([
-    Application.find({
-      userId,
-      status: { $ne: 'rejected' },
-      followUpDate: { $ne: null, $gte: todayStart, $lt: weekAhead },
-    })
-      .sort({ followUpDate: 1 })
-      .limit(10)
-      .select(fields),
-    Application.find({
-      userId,
-      status: { $ne: 'rejected' },
-      followUpDate: { $ne: null, $lt: todayStart },
-    })
-      .sort({ followUpDate: 1 })
-      .limit(10)
-      .select(fields),
+  const [upcoming, overdue, upcomingTotal, overdueTotal] = await Promise.all([
+    Application.find(upcomingFilter).sort({ followUpDate: 1 }).limit(10).select(fields),
+    Application.find(overdueFilter).sort({ followUpDate: 1 }).limit(10).select(fields),
+    Application.countDocuments(upcomingFilter),
+    Application.countDocuments(overdueFilter),
   ]);
 
-  return { upcoming, overdue };
+  return { upcoming, overdue, totals: { upcoming: upcomingTotal, overdue: overdueTotal } };
 }

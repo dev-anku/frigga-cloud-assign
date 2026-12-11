@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ApplicationsPage } from '../../pages/ApplicationsPage.jsx';
 import { renderWithProviders } from '../../test/render.jsx';
@@ -52,6 +53,22 @@ const listResult = {
 
 function renderPage(route = '/applications') {
   return renderWithProviders(<ApplicationsPage />, { route });
+}
+
+function SearchNavigationHarness() {
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <button type="button" onClick={() => navigate('/applications?search=zoho')}>
+        Open Zoho search
+      </button>
+      <button type="button" onClick={() => navigate(-1)}>
+        Go back
+      </button>
+      <ApplicationsPage />
+    </>
+  );
 }
 
 beforeEach(() => {
@@ -115,6 +132,20 @@ describe('ApplicationsPage list', () => {
       },
       { timeout: 2500 },
     );
+  });
+
+  it('keeps the search box in sync when the URL changes', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<SearchNavigationHarness />, { route: '/applications' });
+
+    await screen.findAllByText('Razorpay');
+    const searchInput = screen.getByLabelText('Search applications');
+
+    await user.click(screen.getByRole('button', { name: 'Open Zoho search' }));
+    await waitFor(() => expect(searchInput).toHaveValue('zoho'));
+
+    await user.click(screen.getByRole('button', { name: 'Go back' }));
+    await waitFor(() => expect(searchInput).toHaveValue(''));
   });
 
   it('filters by status and resets the page', async () => {

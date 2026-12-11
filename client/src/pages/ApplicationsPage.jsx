@@ -16,6 +16,7 @@ import { ApplicationsTable } from '../features/applications/ApplicationsTable.js
 import { ApplicationsToolbar } from '../features/applications/ApplicationsToolbar.jsx';
 import { useApplicationFilters } from '../features/applications/useApplicationFilters.js';
 import { useStatusMutation } from '../features/applications/useStatusMutation.js';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { applicationKeys, dashboardKeys } from '../lib/queryKeys.js';
 
 export function ApplicationsPage() {
@@ -27,11 +28,12 @@ export function ApplicationsPage() {
   );
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [highlightId, setHighlightId] = useState(null);
+  const debouncedSearch = useDebouncedValue(filters.search.trim(), 300);
 
   const params = {
     page: filters.page,
     limit: 10,
-    search: filters.search || undefined,
+    search: debouncedSearch || undefined,
     status: filters.status || undefined,
     sort: filters.sort,
   };
@@ -44,7 +46,7 @@ export function ApplicationsPage() {
 
   const applications = listQuery.data?.applications ?? [];
   const meta = listQuery.data?.meta;
-  const hasFilters = Boolean(filters.search || filters.status);
+  const hasFilters = Boolean(filters.search.trim() || filters.status);
 
   const statusMutation = useStatusMutation();
 

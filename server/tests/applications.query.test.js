@@ -123,6 +123,26 @@ describe('GET /api/applications sorting', () => {
     const descending = await listApplications(token, { sort: '-company' });
     expect(descending.body.data.applications[0].company).toBe('Zeta');
   });
+
+  it('places applications without a follow-up date last when sorting ascending', async () => {
+    const token = await register(OWNER);
+    await createApplication(token, {
+      company: 'Dated',
+      role: 'Developer',
+      followUpDate: '2026-01-20',
+    });
+    await createApplication(token, { company: 'Undated 1', role: 'Developer' });
+    await createApplication(token, { company: 'Undated 2', role: 'Developer' });
+
+    const res = await listApplications(token, { sort: 'followUpDate' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.applications[0].company).toBe('Dated');
+    expect(
+      res.body.data.applications.slice(1).every((application) => !application.followUpDate),
+    ).toBe(true);
+    expect(res.body.data.applications[0]).not.toHaveProperty('__v');
+  });
 });
 
 describe('GET /api/applications query validation', () => {

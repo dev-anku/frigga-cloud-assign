@@ -56,7 +56,9 @@ describe('PATCH /api/applications/:id/status', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.application.status).toBe('applied');
-    expect(res.body.data.application.appliedDate).toBeTruthy();
+    expect(new Date(res.body.data.application.appliedDate).toISOString()).toMatch(
+      /T00:00:00\.000Z$/,
+    );
     expect(res.body.data.application.statusHistory.map((entry) => entry.status)).toEqual([
       'wishlist',
       'applied',

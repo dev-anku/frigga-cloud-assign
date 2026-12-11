@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { getMe, login as loginRequest, register as registerRequest } from '../api/auth.js';
 import { setFlash } from '../lib/flash.js';
 import { clearToken, getToken, setToken } from '../lib/token.js';
 import { AuthContext } from './auth-context.js';
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState(() => (getToken() ? 'loading' : 'unauthenticated'));
 
@@ -26,6 +28,7 @@ export function AuthProvider({ children }) {
       .catch(() => {
         if (cancelled) return;
         clearToken();
+        queryClient.clear();
         setUser(null);
         setStatus('unauthenticated');
       });
@@ -33,11 +36,12 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     const handleUnauthorized = () => {
       clearToken();
+      queryClient.clear();
       setUser(null);
       setStatus('unauthenticated');
       setFlash('Your session expired. Log in again to continue.');
@@ -45,7 +49,7 @@ export function AuthProvider({ children }) {
 
     window.addEventListener('jobtrail:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('jobtrail:unauthorized', handleUnauthorized);
-  }, []);
+  }, [queryClient]);
 
   const login = async (credentials) => {
     const data = await loginRequest(credentials);
@@ -65,6 +69,7 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     clearToken();
+    queryClient.clear();
     setUser(null);
     setStatus('unauthenticated');
   };

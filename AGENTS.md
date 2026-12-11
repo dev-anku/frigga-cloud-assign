@@ -18,7 +18,7 @@ Guidance for AI agents and contributors working in this repository. Read this be
 
 ```
 client/  React app (Vite). src/api, components, context, features, hooks, lib, pages, routes
-server/  Express API. src/config, controllers, middleware, models, routes, services, utils, validators
+server/  Express API. src/config, controllers, middleware, models, routes, scripts, services, utils, validators
 server/tests  API integration tests
 ```
 
@@ -30,6 +30,7 @@ server/tests  API integration tests
 | Run dev (API + client) | `npm run dev`         |
 | Run API only           | `npm run dev:server`  |
 | Run client only        | `npm run dev:client`  |
+| Seed demo data         | `npm run seed`        |
 | Lint                   | `npm run lint`        |
 | Auto-fix lint          | `npm run lint:fix`    |
 | Format                 | `npm run format`      |
@@ -67,7 +68,7 @@ server/tests  API integration tests
 - Follow `DESIGN.md`. Use the Tailwind tokens (`text-ink`, `bg-paper`, `rounded-panel`, status colors) instead of hard-coded colors or ad-hoc shadows.
 - Server state flows through TanStack Query and the endpoint helpers in `client/src/api/`. Do not call `fetch` from components.
 - Auth and session state live in `AuthProvider` / `useAuth`. Read and write the JWT only through `lib/token.js`; never touch `localStorage` elsewhere.
-- `apiRequest` attaches the bearer token and emits `jobtrail:unauthorized` on a 401; the provider clears the session and redirects to login.
+- `apiRequest` attaches the bearer token and emits `jobtrail:unauthorized` on a 401; the provider clears the session and cached queries, then redirects to login. Logout and failed session bootstrap also clear the TanStack Query cache.
 - Keep pages thin. Reusable controls belong in `components/ui`, layout pieces in `components/layout`, and feature-specific pieces in `features/<feature>`.
 - Status labels, colors, and allowed transitions live in `lib/status.js`; do not duplicate the transition map in components.
 - Application list filters, search, sort, page, and the open drawer live in the URL. Change them through `useApplicationFilters`, not local component state.
@@ -84,10 +85,12 @@ server/tests  API integration tests
 - Backend tests use **Vitest + Supertest**; use **mongodb-memory-server** for DB integration tests.
 - Frontend tests use **Vitest + Testing Library + jsdom**; mock API modules at the boundary and render with `client/src/test/render.jsx`.
 - Required backend coverage areas: auth, ownership isolation, validation failures, status transitions, pagination/search, dashboard aggregation.
-- Required frontend coverage areas: list interactions, form flows, drawer/status changes, status menu transitions, dashboard stats/pipeline/activity/navigation.
+- Required frontend coverage areas: session cache clearing, redirects, list interactions, form flows, drawer/status changes, status menu transitions, dashboard stats/pipeline/activity/navigation.
+- Use `TESTING.md` for the manual browser checklist and expected outcomes.
 - `npm test` runs both suites; `npm run test:server` and `npm run test:client` run them separately.
 - Ensure `npm test`, `npm run lint`, and `npm run build` pass before finishing any task.
 - Document known limitations in `README.md`.
+- Keep `npm run seed` idempotent and limited to the `demo@jobtrail.dev` account; never clear other users.
 
 ## API conventions
 

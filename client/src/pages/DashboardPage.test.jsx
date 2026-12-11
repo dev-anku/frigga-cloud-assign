@@ -149,6 +149,36 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Nothing needs your attention right now.')).toBeInTheDocument();
   });
 
+  it('uses full follow-up totals when the preview list is capped', async () => {
+    getFollowUps.mockResolvedValue({
+      overdue: Array.from({ length: 10 }, (_, index) => ({
+        _id: `overdue-${index}`,
+        company: `Overdue ${index}`,
+        role: 'Developer',
+        status: 'applied',
+        followUpDate: isoDaysFromToday(-1),
+      })),
+      upcoming: [],
+      totals: { overdue: 12, upcoming: 0 },
+    });
+
+    renderDashboard();
+
+    expect(
+      await screen.findByText('You have 12 overdue follow-ups. Start there.'),
+    ).toBeInTheDocument();
+
+    const stats = screen.getByRole('region', { name: 'Application overview' });
+    expect(within(stats).getByText('12 overdue · 0 upcoming')).toBeInTheDocument();
+
+    const attention = screen.getByRole('region', { name: 'Needs your attention' });
+    expect(within(attention).getByText('12 overdue · 0 upcoming')).toBeInTheDocument();
+    expect(within(attention).getByText('12')).toBeInTheDocument();
+    expect(
+      within(attention).getByRole('link', { name: 'View all follow-ups (12)' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows a retry state when a section fails', async () => {
     getSummary.mockRejectedValue(new Error('failed'));
 

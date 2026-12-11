@@ -92,6 +92,19 @@ describe('POST /api/applications', () => {
     expect(res.status).toBe(400);
     expect(res.body.errors[0].field).toBe('salaryMax');
   });
+
+  it('normalizes date-only fields to UTC midnight', async () => {
+    const token = await register(OWNER);
+    const res = await createApplication(token, {
+      ...VALID_APPLICATION,
+      appliedDate: '2026-02-10T18:45:00.000Z',
+      followUpDate: '2026-02-20T09:30:00.000Z',
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.application.appliedDate).toBe('2026-02-10T00:00:00.000Z');
+    expect(res.body.data.application.followUpDate).toBe('2026-02-20T00:00:00.000Z');
+  });
 });
 
 describe('GET /api/applications', () => {
@@ -157,11 +170,11 @@ describe('PATCH /api/applications/:id', () => {
     const res = await request(app)
       .patch(`/api/applications/${id}`)
       .set(withAuth(token))
-      .send({ role: 'Senior Frontend Developer', followUpDate: '2026-01-15' });
+      .send({ role: 'Senior Frontend Developer', followUpDate: '2026-01-15T16:30:00.000Z' });
 
     expect(res.status).toBe(200);
     expect(res.body.data.application.role).toBe('Senior Frontend Developer');
-    expect(res.body.data.application.followUpDate).toContain('2026-01-15');
+    expect(res.body.data.application.followUpDate).toBe('2026-01-15T00:00:00.000Z');
   });
 
   it('clears optional fields when they are null', async () => {
@@ -201,7 +214,7 @@ describe('PATCH /api/applications/:id', () => {
     expect(res.body.data.application.salaryMax ?? null).toBeNull();
   });
 
-  it('does not allow changing status through the update endpoint', async () => {
+  it('rejects status changes through the update endpoint', async () => {
     const token = await register(OWNER);
     const created = await createApplication(token);
     const id = created.body.data.application._id;
@@ -211,8 +224,12 @@ describe('PATCH /api/applications/:id', () => {
       .set(withAuth(token))
       .send({ status: 'offer' });
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.application.status).toBe('wishlist');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Validation failed');
+    expect(res.body.errors[0].message).toContain('status endpoint');
+
+    const getRes = await request(app).get(`/api/applications/${id}`).set(withAuth(token));
+    expect(getRes.body.data.application.status).toBe('wishlist');
   });
 
   it('rejects a salary range that becomes invalid after merging', async () => {

@@ -162,6 +162,29 @@ describe('GET /api/dashboard/followups', () => {
     expect(res.body.data.overdue[0].company).toBe('Overdue Co');
     expect(res.body.data.upcoming).toHaveLength(1);
     expect(res.body.data.upcoming[0].company).toBe('Upcoming Co');
+    expect(res.body.data.totals).toEqual({ overdue: 1, upcoming: 1 });
+  });
+
+  it('caps the preview lists at 10 but reports full totals', async () => {
+    const token = await register(OWNER);
+    const today = startOfDayUTC(new Date());
+
+    await Promise.all(
+      Array.from({ length: 12 }, (_, index) =>
+        createApplication(token, {
+          company: `Overdue ${index}`,
+          role: 'Developer',
+          followUpDate: addDaysUTC(today, -1).toISOString(),
+        }),
+      ),
+    );
+
+    const res = await getDashboard(token, 'followups');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.overdue).toHaveLength(10);
+    expect(res.body.data.upcoming).toHaveLength(0);
+    expect(res.body.data.totals).toEqual({ overdue: 12, upcoming: 0 });
   });
 });
 

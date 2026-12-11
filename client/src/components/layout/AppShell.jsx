@@ -17,8 +17,14 @@ function PageFallback() {
 export function AppShell() {
   return (
     <div className="min-h-screen bg-paper">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:border focus:border-line focus:bg-surface focus:px-4 focus:py-2 focus:text-label focus:text-ink focus:shadow-float"
+      >
+        Skip to content
+      </a>
       <Sidebar />
-      <main className="md:pl-[220px]">
+      <main id="main-content" tabIndex={-1} className="md:pl-[220px]">
         <div className="mx-auto w-full max-w-[1200px] px-4 pb-24 pt-6 md:px-8 md:pb-8 md:pt-8">
           <Suspense fallback={<PageFallback />}>
             <Outlet />

@@ -1,7 +1,22 @@
 import { Application } from '../models/application.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { STATUS_TRANSITIONS } from '../utils/constants.js';
+import { startOfDayUTC } from '../utils/date.js';
 import { escapeRegExp } from '../utils/escapeRegExp.js';
+
+const DATE_ONLY_FIELDS = ['appliedDate', 'followUpDate'];
+
+function normalizeDateOnlyFields(data) {
+  const normalized = { ...data };
+
+  for (const field of DATE_ONLY_FIELDS) {
+    if (normalized[field] instanceof Date) {
+      normalized[field] = startOfDayUTC(normalized[field]);
+    }
+  }
+
+  return normalized;
+}
 
 function ensureSalaryRange(salaryMin, salaryMax) {
   if (salaryMin != null && salaryMax != null && salaryMax < salaryMin) {
@@ -25,15 +40,35 @@ function buildSort(sort) {
   return { [field]: descending ? -1 : 1 };
 }
 
+function findApplicationPage(filter, sort, skip, limit) {
+  if (sort === 'followUpDate') {
+    return Application.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          followUpSort: { $ifNull: ['$followUpDate', new Date('9999-12-31T00:00:00.000Z')] },
+        },
+      },
+      { $sort: { followUpSort: 1, _id: 1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $unset: ['followUpSort', '__v'] },
+    ]);
+  }
+
+  return Application.find(filter).sort(buildSort(sort)).skip(skip).limit(limit);
+}
+
 export async function createApplication(userId, data) {
-  ensureSalaryRange(data.salaryMin, data.salaryMax);
+  const normalized = normalizeDateOnlyFields(data);
+  ensureSalaryRange(normalized.salaryMin, normalized.salaryMax);
 
   return Application.create({
-    ...data,
+    ...normalized,
     userId,
     statusHistory: [
       {
-        status: data.status,
+        status: normalized.status,
         changedAt: new Date(),
         note: 'Application created',
       },
@@ -59,7 +94,7 @@ export async function listApplications(
   const skip = (page - 1) * limit;
 
   const [applications, total] = await Promise.all([
-    Application.find(filter).sort(buildSort(sort)).skip(skip).limit(limit),
+    findApplicationPage(filter, sort, skip, limit),
     Application.countDocuments(filter),
   ]);
 
@@ -84,13 +119,14 @@ export async function getApplication(userId, applicationId) {
 
 export async function updateApplication(userId, applicationId, data) {
   const application = await getApplication(userId, applicationId);
+  const normalized = normalizeDateOnlyFields(data);
 
   ensureSalaryRange(
-    mergedValue(application, data, 'salaryMin'),
-    mergedValue(application, data, 'salaryMax'),
+    mergedValue(application, normalized, 'salaryMin'),
+    mergedValue(application, normalized, 'salaryMax'),
   );
 
-  Object.assign(application, data);
+  Object.assign(application, normalized);
   await application.save();
   return application;
 }
@@ -119,7 +155,7 @@ export async function changeStatus(userId, applicationId, { status, note }) {
   application.statusHistory.push({ status, changedAt: new Date(), note });
 
   if (status === 'applied' && !application.appliedDate) {
-    application.appliedDate = new Date();
+    application.appliedDate = startOfDayUTC();
   }
 
   await application.save();

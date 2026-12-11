@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 12 (polish) complete — 12 of 14 phases. Final QA and screenshots/demo remain — see [ROADMAP.md](./ROADMAP.md).
+> **Status:** Phase 14 complete — all 14 phases, final QA, demo data, and documentation are done. See [ROADMAP.md](./ROADMAP.md) for the phase log.
 
 ## Problem
 
@@ -20,7 +20,7 @@ Status changes are recorded in an append-only history, and a dashboard summarize
 
 ## Features
 
-Implemented so far:
+Implemented:
 
 - Express API with a `/api/health` endpoint
 - MongoDB connection helper with graceful shutdown
@@ -42,12 +42,14 @@ Implemented so far:
 - Status changes that name the current stage and only offer valid next steps ("Move to Interview", "Mark as rejected"), with optimistic updates, rollback, and confirmation toasts
 - Dashboard with overview stat cards, grouped follow-ups, labelled pipeline percentages, 8-week activity momentum, and interview/offer rates
 - Route-level code splitting with a skeleton page fallback
-- ESLint, Prettier, and backend + frontend test suites
+- Repeatable demo seed with 17 applications across every pipeline stage
+- ESLint, Prettier, and backend + frontend test suites, plus a documented manual QA pass
 
-Planned (see [ROADMAP.md](./ROADMAP.md)):
+Optional backlog (see [ROADMAP.md](./ROADMAP.md)):
 
-- Final manual QA checklist and any bugs found there
-- Seed data, README screenshots/demo, and final review
+- End-to-end browser suite with Playwright
+- Deployment guide (Render, Vercel, Atlas)
+- CSV export of applications
 
 ## Technologies
 
@@ -78,7 +80,7 @@ route → controller → service → model
 ### Project structure
 
 ```
-jobtrail/
+frigga-cloud-assign/
 ├─ client/
 │  ├─ src/
 │  │  ├─ api/          # HTTP client and endpoint functions
@@ -97,14 +99,19 @@ jobtrail/
 │  │  ├─ middleware/   # auth, validation, error handling
 │  │  ├─ models/       # Mongoose schemas
 │  │  ├─ routes/       # API routes
+│  │  ├─ scripts/      # demo data seed
 │  │  ├─ services/     # business logic
 │  │  ├─ utils/        # ApiError, asyncHandler, helpers
 │  │  ├─ validators/   # Zod schemas
 │  │  ├─ app.js
 │  │  └─ server.js
 │  └─ tests/           # API integration tests
+├─ docs/
+│  └─ screenshots/     # README screenshots
 ├─ AGENTS.md
+├─ DESIGN.md
 ├─ ROADMAP.md
+├─ TESTING.md
 └─ README.md
 ```
 
@@ -136,8 +143,8 @@ Error:
 ### 1. Clone and install
 
 ```bash
-git clone <your-repository-url>
-cd jobtrail
+git clone https://github.com/dev-anku/frigga-cloud-assign.git
+cd frigga-cloud-assign
 npm run install:all
 ```
 
@@ -196,6 +203,23 @@ npm run dev:server
 npm run dev:client
 ```
 
+### Demo data
+
+With MongoDB running, load the demo account and 17 sample applications:
+
+```bash
+npm run seed
+```
+
+Log in with:
+
+```
+Email:    demo@jobtrail.dev
+Password: demo12345
+```
+
+The seed is safe to rerun. It resets only the demo account's records and never touches other users. The script lives in `server/src/scripts/seed.js` and covers every pipeline stage, overdue and upcoming follow-ups, varied activity across eight weeks, and fully populated optional fields.
+
 ### Production build
 
 ```bash
@@ -213,9 +237,11 @@ npm run lint           # ESLint
 npm run format:check   # Prettier check
 ```
 
-Backend tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, search/filter/sort/pagination, and dashboard aggregation. They use `mongodb-memory-server`, so no local database is needed.
+Backend tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, date normalization, search/filter/sort/pagination, follow-up totals, dashboard aggregation, and the idempotent demo seed. They use `mongodb-memory-server`, so no local database is needed.
 
-Frontend tests cover the status trail and status menu, the applications list (search, filters, pagination, create/edit/delete, drawer, status changes), and the dashboard (overview stats, follow-ups, pipeline links, activity summary, rates, navigation). API modules are mocked at the boundary with Testing Library and jsdom.
+Frontend tests cover session cache clearing, URL-preserving redirects, the status trail and status menu, the app shell skip link, the applications list (search/URL sync, filters, pagination, create/edit/delete, drawer, status changes), and the dashboard (overview stats, follow-ups, pipeline links, activity summary, rates, navigation). API modules are mocked at the boundary with Testing Library and jsdom.
+
+The completed manual browser checklist, expected outcomes, environment matrix, and defect log live in [TESTING.md](./TESTING.md).
 
 ## API overview
 
@@ -247,15 +273,21 @@ All `/api/applications` and `/api/dashboard` routes require `Authorization: Bear
 | `status` | `?status=applied`  | One of the pipeline statuses                                                                                    |
 | `sort`   | `?sort=-createdAt` | `createdAt`, `updatedAt`, `company`, `role`, `status`, `appliedDate`, `followUpDate`; prefix `-` for descending |
 
-The list response includes `meta: { page, limit, total, totalPages }`. `GET /api/dashboard/activity` accepts `?weeks=8` (1–26).
+The list response includes `meta: { page, limit, total, totalPages }`. `GET /api/dashboard/activity` accepts `?weeks=8` (1–26). `GET /api/dashboard/followups` returns up to 10 items per group plus `totals: { overdue, upcoming }` for the full counts.
 
-Status transitions: `wishlist → applied → interview → offer → rejected`, with `applied → offer`, `interview → rejected`, and other forward/rejection combinations allowed per the central transition map. `rejected` is terminal.
+Status transitions: `wishlist → applied → interview → offer → rejected`, with `applied → offer`, `interview → rejected`, and other forward/rejection combinations allowed per the central transition map. `rejected` is terminal. `PATCH /api/applications/:id` rejects `status`; use the dedicated `/status` endpoint. Date-only fields are normalized to UTC midnight.
 
-All core endpoints are implemented; see [ROADMAP.md](./ROADMAP.md) for the remaining polish and QA phases.
+All core endpoints are implemented and covered by the automated suites.
 
-## Screenshots / demo
+## Screenshots
 
-_Screenshots and a short demo GIF will be added in Phase 14._
+| Dashboard                                                                                                       | Applications                                                                                    |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ![Dashboard with stats, follow-ups, activity, and pipeline](docs/screenshots/dashboard.png)                     | ![Applications table with search, filters, and status menus](docs/screenshots/applications.png) |
+| **Application drawer**                                                                                          | **Login**                                                                                       |
+| ![Application drawer with progress trail, details, notes, and history](docs/screenshots/application-drawer.png) | ![Login screen](docs/screenshots/login.png)                                                     |
+| **Mobile dashboard**                                                                                            | **Mobile applications**                                                                         |
+| ![Mobile dashboard with stacked stat cards and tab bar](docs/screenshots/dashboard-mobile.png)                  | ![Mobile applications list as cards](docs/screenshots/applications-mobile.png)                  |
 
 ## Known limitations
 
@@ -264,7 +296,7 @@ _Screenshots and a short demo GIF will be added in Phase 14._
 - The activity chart is a lightweight CSS bar chart rather than a charting library.
 - No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
 - No rate limiting on auth endpoints yet.
-- No end-to-end browser tests yet (component and API integration tests only).
+- No automated end-to-end browser suite; the completed manual browser pass and expected outcomes are documented in [TESTING.md](./TESTING.md).
 - No deployment is included; the app runs locally.
 - MongoDB must be available for local runs (tests use an in-memory server).
 

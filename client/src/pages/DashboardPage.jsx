@@ -117,17 +117,19 @@ export function DashboardPage() {
 
   const overdue = followUpsQuery.data?.overdue ?? [];
   const upcoming = followUpsQuery.data?.upcoming ?? [];
+  const overdueTotal = followUpsQuery.data?.totals?.overdue ?? overdue.length;
+  const upcomingTotal = followUpsQuery.data?.totals?.upcoming ?? upcoming.length;
   const hasFollowUps = Boolean(followUpsQuery.data);
 
   let subtitle = "Here's a snapshot of your job search.";
   if (hasFollowUps) {
-    if (overdue.length > 0) {
-      subtitle = `You have ${overdue.length} overdue follow-up${
-        overdue.length === 1 ? '' : 's'
+    if (overdueTotal > 0) {
+      subtitle = `You have ${overdueTotal} overdue follow-up${
+        overdueTotal === 1 ? '' : 's'
       }. Start there.`;
-    } else if (upcoming.length > 0) {
-      subtitle = `${upcoming.length} follow-up${
-        upcoming.length === 1 ? '' : 's'
+    } else if (upcomingTotal > 0) {
+      subtitle = `${upcomingTotal} follow-up${
+        upcomingTotal === 1 ? '' : 's'
       } coming up in the next 7 days.`;
     } else {
       subtitle = "You're all caught up. Keep the momentum going.";
@@ -174,9 +176,7 @@ export function DashboardPage() {
             <SectionHeading
               id="attention-heading"
               title="Needs your attention"
-              detail={
-                hasFollowUps ? `${overdue.length} overdue · ${upcoming.length} upcoming` : null
-              }
+              detail={hasFollowUps ? `${overdueTotal} overdue · ${upcomingTotal} upcoming` : null}
             />
             {followUpsQuery.isPending && <Skeleton className="h-32 w-full" />}
             {followUpsQuery.isError && <SectionError onRetry={() => followUpsQuery.refetch()} />}
@@ -184,6 +184,8 @@ export function DashboardPage() {
               <FollowUpList
                 overdue={followUpsQuery.data.overdue}
                 upcoming={followUpsQuery.data.upcoming}
+                totalOverdue={overdueTotal}
+                totalUpcoming={upcomingTotal}
                 onOpen={(id) => navigate(`/applications?view=${id}`)}
               />
             )}

@@ -36,8 +36,8 @@ export function DashboardStats({ summary, weeks, followUps }) {
   const total = summary?.total;
   const rejected = byStatus.rejected ?? 0;
   const active = summary ? summary.total - rejected : null;
-  const overdue = followUps?.overdue.length ?? null;
-  const upcoming = followUps?.upcoming.length ?? null;
+  const overdue = followUps?.totals?.overdue ?? followUps?.overdue?.length ?? null;
+  const upcoming = followUps?.totals?.upcoming ?? followUps?.upcoming?.length ?? null;
   const attention = overdue == null || upcoming == null ? null : overdue + upcoming;
   const thisWeek = weeks?.length ? weeks[weeks.length - 1].count : null;
   const lastWeek = weeks?.length > 1 ? weeks[weeks.length - 2].count : null;

@@ -4,16 +4,14 @@ import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { cn } from '../../lib/cn.js';
 import { describeFollowUp, formatDateOnly } from '../../lib/format.js';
 
-function FollowUpGroup({ title, tone, applications, onOpen }) {
+function FollowUpGroup({ title, tone, applications, count = applications.length, onOpen }) {
   const Icon = tone === 'overdue' ? AlertTriangle : CalendarClock;
 
   return (
     <div className="border-b border-line last:border-b-0">
       <h3 className="flex items-center gap-2 px-4 py-2 text-meta font-medium uppercase tracking-wide text-muted">
         {title}
-        <span className="rounded-full bg-paper px-1.5 py-0.5 tabular-nums">
-          {applications.length}
-        </span>
+        <span className="rounded-full bg-paper px-1.5 py-0.5 tabular-nums">{count}</span>
       </h3>
       <ul className="divide-y divide-line">
         {applications.map((application) => (
@@ -64,8 +62,14 @@ function FollowUpGroup({ title, tone, applications, onOpen }) {
   );
 }
 
-export function FollowUpList({ overdue = [], upcoming = [], onOpen }) {
-  const total = overdue.length + upcoming.length;
+export function FollowUpList({
+  overdue = [],
+  upcoming = [],
+  totalOverdue = overdue.length,
+  totalUpcoming = upcoming.length,
+  onOpen,
+}) {
+  const total = totalOverdue + totalUpcoming;
 
   if (total === 0) {
     return (
@@ -89,6 +93,7 @@ export function FollowUpList({ overdue = [], upcoming = [], onOpen }) {
           title="Overdue"
           tone="overdue"
           applications={visibleOverdue}
+          count={totalOverdue}
           onOpen={onOpen}
         />
       )}
@@ -97,6 +102,7 @@ export function FollowUpList({ overdue = [], upcoming = [], onOpen }) {
           title="Next 7 days"
           tone="upcoming"
           applications={visibleUpcoming}
+          count={totalUpcoming}
           onOpen={onOpen}
         />
       )}

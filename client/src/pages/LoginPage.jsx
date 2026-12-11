@@ -10,12 +10,13 @@ import { useAuth } from '../context/auth-context.js';
 import { loginSchema } from '../lib/authSchemas.js';
 import { consumeFlash } from '../lib/flash.js';
 import { applyServerErrors } from '../lib/formErrors.js';
+import { locationPath } from '../lib/redirect.js';
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname ?? '/dashboard';
+  const from = locationPath(location.state?.from);
 
   const [flash] = useState(() => consumeFlash());
   const [formError, setFormError] = useState(null);

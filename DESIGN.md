@@ -359,9 +359,10 @@ Opens in a dialog (desktop) or full-screen sheet (mobile).
 
 ### Search, filter, and sort
 
-- Search is debounced by **300ms**.
+- Search requests are debounced by **300ms**; the term is written to the URL immediately so back/forward restores it.
 - Filter, search, sort, and page state live in the URL, along with the open drawer (`?view=<id>`) and the create deep link (`?new=1`). Refreshing or using back keeps the user's view.
 - Changing a filter resets to page 1.
+- Sorting by follow-up date places applications without a follow-up date last.
 
 ### Deleting
 
@@ -434,6 +435,7 @@ Opens in a dialog (desktop) or full-screen sheet (mobile).
 
 - [ ] Every interactive element has a visible focus ring: `outline: 2px solid var(--pine); outline-offset: 2px;`
 - [ ] The whole app works with the keyboard alone (Tab, Shift+Tab, Enter, Space, Esc).
+- [x] A skip link is the first focusable element and moves focus to `<main>`.
 - [ ] The drawer and dialogs trap focus while open and return focus to the trigger when closed.
 - [ ] Every input has a visible `<label>` linked by `htmlFor`.
 - [ ] Error messages are linked to their inputs with `aria-describedby` and announced with `aria-live="polite"`.
@@ -533,14 +535,15 @@ client/src/
 
 - API base URL is `/api` by default; `VITE_API_URL` overrides it. Vite proxies `/api` to the Express server in development.
 - The JWT is stored under `jobtrail.token` in `localStorage`. `AuthProvider` validates it with `GET /api/auth/me` on load before rendering protected routes.
-- A `401` from a protected request dispatches `jobtrail:unauthorized`. The provider clears the session and the login page shows "Your session expired. Log in again to continue."
+- A `401` from a protected request dispatches `jobtrail:unauthorized`. The provider clears the session and cached queries, and the login page shows "Your session expired. Log in again to continue."
+- Logout, session expiry, and failed session bootstrap clear the TanStack Query cache so data from a previous account cannot flash for the next user.
 - Auth/session state lives in React context (`context/AuthProvider.jsx`). Server data (applications, dashboard) uses TanStack Query with the endpoint helpers in `src/api/`.
 - Routed pages render inside `AppShell` (`Sidebar` on desktop, `MobileTabBar` on mobile). `ProtectedRoute` guards the app; `GuestRoute` keeps signed-in users off the login and register pages.
 - Dashboard, Applications, and Account are route-level code-split; `AppShell` shows a skeleton fallback while a page chunk loads.
 - The dashboard derives its stat cards, pipeline percentages, rates, and activity momentum from the existing summary, activity, and follow-up endpoints.
 - Status changes use `StatusMenu` in the list and `StatusActions` in the drawer. Both show the current status as text and offer only named, valid transitions.
 - Form validation reuses the same rules as the server where practical and maps server `errors` back onto fields.
-- The applications view keeps `search`, `status`, `sort`, `page`, and `view` in the URL. Search updates after a 300ms debounce; filter changes reset to page 1.
+- The applications view keeps `search`, `status`, `sort`, `page`, and `view` in the URL. Search is written immediately but requests are debounced by 300ms; filter changes reset to page 1.
 - Status changes go through `useStatusMutation` and are optimistic against the list and detail caches. Invalid transitions are not offered; the API rejects them as a second guard.
 - The application form always shows company, role, and applied date, shows status only when creating, and puts the rest under "More details".
 - Weekly activity is an accessible CSS bar chart with visible per-week counts, a text summary, and a screen-reader list; no chart library is bundled.

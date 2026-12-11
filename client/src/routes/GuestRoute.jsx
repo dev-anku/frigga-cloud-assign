@@ -1,11 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthLoading } from '../components/layout/AuthLoading.jsx';
 import { useAuth } from '../context/auth-context.js';
+import { locationPath } from '../lib/redirect.js';
 
 export function GuestRoute() {
   const { status } = useAuth();
   const location = useLocation();
-  const from = location.state?.from?.pathname ?? '/dashboard';
+  const from = locationPath(location.state?.from);
 
   if (status === 'loading') {
     return <AuthLoading />;
