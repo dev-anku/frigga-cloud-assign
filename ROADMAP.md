@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 11 / 14 phases complete (~79%)
+**Overall progress:** 12 / 14 phases complete (~86%)
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -97,13 +97,13 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] Weekly activity chart
 - [x] Upcoming/overdue follow-up list
 
-## Phase 12 — Polish `[ ]`
+## Phase 12 — Polish `[x]`
 
-- [ ] Toast notifications
-- [ ] Global error/loading handling
-- [ ] Responsive layout pass
-- [ ] Accessibility basics (labels, focus states)
-- [ ] Consistent design system tweaks
+- [x] Toast notifications
+- [x] Global error/loading handling
+- [x] Responsive layout pass
+- [x] Accessibility basics (labels, focus states)
+- [x] Consistent design system tweaks
 
 ## Phase 13 — Testing `[~]`
 

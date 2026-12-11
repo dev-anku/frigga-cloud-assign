@@ -219,27 +219,36 @@ The dashboard answers "what should I do today?" before "how am I doing?".
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ Good morning, Priya                                          │
+│ Friday, December 11                                          │
+│ Good morning, Priya                    [View apps] [+ Add]   │
+│ You have 1 overdue follow-up. Start there.                   │
 │                                                              │
-│ Needs your attention                                         │
-│   Freshworks · follow-up overdue by 2 days     [Open]        │
-│   Razorpay · interview on Dec 14               [Open]        │
+│ [Total 25] [Follow-up 2] [Interviewing 3] [Offers 1] [Week 2]│
 │                                                              │
-│ Your pipeline                                                │
-│   Wishlist ●━━━━ Applied ●━━━━ Interview ●━━━━ Offer ●       │
-│      4             12              3              1          │
-│   Rejected: 5                                                │
-│                                                              │
-│ Applications per week          (bar chart, last 8 weeks)     │
+│ ┌ Needs your attention ─────────┐ ┌ Application activity ───┐│
+│ │ Overdue (1)                   │ │  weekly bar chart       ││
+│ │  Freshworks  [applied]        │ │  this / last / average  ││
+│ │ Next 7 days (1)               │ └─────────────────────────┘│
+│ │  Razorpay    [interview]      │ ┌ At a glance ────────────┐│
+│ └───────────────────────────────┘ │ Still active      80%   ││
+│ ┌ Pipeline overview ────────────┐ │ Reached interview 16%   ││
+│ │ Wishlist  4  16%              │ │ Offer rate         4%   ││
+│ │ Applied  12  48%              │ └─────────────────────────┘│
+│ │ Interview 3  12% ...          │                            │
+│ └───────────────────────────────┘                            │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 **Sections, in order:**
 
-1. **Greeting** with the user's first name.
-2. **Needs your attention:** overdue follow-ups first, then follow-ups and interviews in the next 7 days. Maximum 5 items, with a "View all" link if there are more. Each item opens that application's drawer.
-3. **Your pipeline:** the trail in summary mode, with a count under each stop. Clicking a stop opens the Applications page filtered to that status. Rejected sits off the main line so it reads as an exit, not a final stop.
-4. **Applications per week:** a simple bar chart of the last 8 weeks, with a one-line text summary for screen readers.
+1. **Header:** the date, a greeting with the user's first name, a follow-up-aware subtitle, and two actions (**View applications**, **Add application**). The add action opens the create form on the Applications page.
+2. **Overview stats:** total applications (with active vs closed), follow-ups needed (overdue/upcoming), interviewing, offers, and applications added this week (with last week for comparison).
+3. **Needs your attention:** grouped into **Overdue** and **Next 7 days**, with a count per group. Each item shows the company, role, status badge, and a human follow-up label ("Follow-up overdue by 2 days"). Maximum 5 items, with a "View all follow-ups" link when there are more. Each item opens that application's drawer.
+4. **Pipeline overview:** one labelled row per status with a colored bar, count, and percentage of all applications. Clicking a row opens the Applications page filtered to that status. Rejected stays in the list but reads as closed, not as a pipeline stage.
+5. **Application activity:** an 8-week bar chart with counts on each bar, a text summary, and this week / last week / 8-week average below it. The visual bars are hidden from assistive technology and paired with a screen-reader list of each week.
+6. **At a glance:** active share, share that reached interview or offer, and offer rate as labelled percentage bars.
+
+On desktop the layout is a 3/2 two-column grid (attention + pipeline on the left, activity + rates on the right); everything stacks on mobile.
 
 ### 6.3 Applications list
 
@@ -248,21 +257,22 @@ The dashboard answers "what should I do today?" before "how am I doing?".
 │ Applications                            [+ Add application]  │
 │ [Search company or role…]  [Status ▾]  [Sort ▾]              │
 │──────────────────────────────────────────────────────────────│
-│ Company     Role            Progress        Follow-up        │
-│ Razorpay    Frontend Intern ●━━●━━○──○      Dec 14           │
-│ Zoho        SDE Intern      ●━━●━━●━━○      —                │
-│ Freshworks  MERN Intern     ●━━○──○──○      Overdue          │
+│ Company     Role            Status          Follow-up        │
+│ Razorpay    Frontend Intern [Applied ▾]     Dec 14           │
+│ Zoho        SDE Intern      [Interview ▾]   —                │
+│ Freshworks  MERN Intern     [Applied ▾]     Overdue          │
 │──────────────────────────────────────────────────────────────│
 │                       ‹ 1  2  3 ›                            │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **Columns:** Company, Role, Progress (trail), Applied date (hidden on tablets), Follow-up.
+- **Columns:** Company, Role, Status menu, Applied date (hidden on tablets), Follow-up.
 - **Follow-up** shows the date, "Overdue" in `--danger` if past, or "—" if not set.
 - Clicking a row opens the **details drawer**.
-- Clicking a trail stop changes status directly, without opening the drawer.
+- The **status menu** always shows the current status as a text badge with a chevron. Opening it lists only the valid next stages by name ("Move to Interview", "Mark as rejected"), so status is never conveyed by unlabeled dots or color alone. Choosing a stage updates the status without opening the drawer.
+- A closed application shows a plain **Rejected** badge instead of a menu.
 - **Pagination:** 10 rows per page.
-- **Mobile:** rows become stacked list items with company and role on top and the trail below.
+- **Mobile:** rows become stacked list items with company, role, follow-up, and the same status menu.
 
 ### 6.4 Application details drawer
 
@@ -271,11 +281,12 @@ Slides in from the right, 480px wide on desktop and full screen on mobile.
 **Contents, in order:**
 
 1. Company (as title) and role.
-2. Interactive status trail.
-3. Details: location, job link (opens in a new tab), salary range, applied date, follow-up date.
-4. Notes.
-5. Status history, newest first ("Moved to Interview on Dec 8").
-6. Actions at the bottom: **Edit**, **Delete**.
+2. **Progress:** a read-only status trail for context.
+3. **Change status:** the current status as a text badge plus labelled action buttons for each valid next stage ("Move to Interview", "Move to Offer", "Mark as rejected"). Changes save immediately; a closed application explains that no further changes are available.
+4. Details: location, job link (opens in a new tab), salary range, applied date, follow-up date.
+5. Notes.
+6. Status history, newest first ("Moved to Interview on Dec 8").
+7. Actions at the bottom: **Edit**, **Delete**.
 
 The drawer closes with Esc, the close button, or a click on the backdrop.
 
@@ -292,20 +303,27 @@ Opens in a dialog (desktop) or full-screen sheet (mobile).
 
 ## 7. Components
 
-| Component       | Purpose and variants                                                                                                                                            |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`        | Variants: `primary` (pine fill), `secondary` (border), `danger` (red fill), `ghost`. Sizes: `md`, `sm`. Has a loading state with a spinner and disabled clicks. |
-| `Input`         | Built-in label, optional hint, error message slot.                                                                                                              |
-| `Select`        | Same structure as `Input`.                                                                                                                                      |
-| `Textarea`      | Same structure as `Input`. Auto-grows up to 8 lines.                                                                                                            |
-| `StatusTrail`   | Signature component. Modes: `interactive` (stops are buttons), `display` (read-only), `summary` (dashboard, with counts).                                       |
-| `Drawer`        | Right-side panel with focus trap and Esc to close.                                                                                                              |
-| `Dialog`        | Centered modal for forms.                                                                                                                                       |
-| `ConfirmDialog` | Small dialog for destructive actions. Names the item being affected.                                                                                            |
-| `Toast`         | Bottom-right (desktop) or top (mobile). Auto-dismisses after 4 seconds. Variants: success, error.                                                               |
-| `EmptyState`    | Centered message plus one action button.                                                                                                                        |
-| `SkeletonRow`   | Placeholder row the same height as a real table row.                                                                                                            |
-| `Pagination`    | Previous, page numbers, next.                                                                                                                                   |
+| Component           | Purpose and variants                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`            | Variants: `primary` (pine fill), `secondary` (border), `danger` (red fill), `ghost`. Sizes: `md`, `sm`. Has a loading state with a spinner and disabled clicks. |
+| `Input`             | Built-in label, optional hint, error message slot.                                                                                                              |
+| `Select`            | Same structure as `Input`.                                                                                                                                      |
+| `Textarea`          | Same structure as `Input`. Auto-grows up to 8 lines.                                                                                                            |
+| `StatusTrail`       | Signature progress component. Modes: `display` (read-only), `summary` (with counts), and `interactive` (stops are buttons).                                     |
+| `StatusBadge`       | Status name paired with its dot color. Sizes: `sm`, `md`. Used anywhere a status is shown.                                                                      |
+| `StatusMenu`        | Compact labelled status control for the list: current status badge plus a menu of valid next stages. Closes on Escape or outside click.                         |
+| `StatusActions`     | Drawer status control: current status badge plus labelled "Move to …" and "Mark as rejected" buttons. Explains when an application is closed.                   |
+| `DashboardStats`    | Five overview cards derived from the dashboard queries: totals, follow-ups, interviewing, offers, and this week's additions.                                    |
+| `PipelineBreakdown` | Labelled status rows with counts, percentages, and progress bars; each row links to the filtered list.                                                          |
+| `FollowUpList`      | Grouped overdue / next-7-days follow-ups with status badges, human follow-up labels, and an "all caught up" state.                                              |
+| `ActivityChart`     | Accessible CSS bar chart with per-week counts, a text summary, and a screen-reader list of each week.                                                           |
+| `Drawer`            | Right-side panel with focus trap and Esc to close.                                                                                                              |
+| `Dialog`            | Centered modal for forms.                                                                                                                                       |
+| `ConfirmDialog`     | Small dialog for destructive actions. Names the item being affected.                                                                                            |
+| `Toast`             | Bottom-right (desktop) or top (mobile). Auto-dismisses after 4 seconds. Variants: success, error.                                                               |
+| `EmptyState`        | Centered message plus one action button.                                                                                                                        |
+| `SkeletonRow`       | Placeholder row the same height as a real table row.                                                                                                            |
+| `Pagination`        | Previous, page numbers, next.                                                                                                                                   |
 
 ### StatusTrail specification
 
@@ -316,8 +334,9 @@ Opens in a dialog (desktop) or full-screen sheet (mobile).
 - **Stops:** Wishlist, Applied, Interview, Offer. Rejected is shown separately as a single muted-rose marker with the label "Rejected".
 - **Completed stops and segments:** filled with the current status color.
 - **Upcoming stops:** hollow circle with a `--line` border; upcoming segments use `--line`.
-- **Current stop:** filled and slightly larger (12px vs 10px), with the status name shown next to it in display and interactive modes.
-- **Interactive mode:** each stop is a `<button>` with an accessible name such as "Set status to Interview". Hovering a stop shows a tooltip with the stage name.
+- **Current stop:** filled and slightly larger (12px vs 10px), with the status name shown next to it in display mode.
+- **Interactive mode:** each stop is a `<button>` with an accessible name such as "Set status to Interview". The app prefers `StatusMenu`/`StatusActions` so every available transition is named in plain text.
+- **Status is never color-only:** the current status always appears as a text badge next to the trail or control.
 - **When rejected:** the trail shows completed stops up to where it was rejected, then a branch to the Rejected marker.
 
 ---
@@ -332,12 +351,16 @@ Opens in a dialog (desktop) or full-screen sheet (mobile).
 ### Changing status
 
 - Status changes are **optimistic**: the UI updates immediately, then the request is sent.
-- If the request fails, revert the change and show an error toast.
+- Only valid next stages are offered. The control names them explicitly ("Move to Interview", "Mark as rejected") and never exposes a backwards transition.
+- The current status is always a labelled text badge, never just a colored dot.
+- A closed application (Rejected) shows no change controls and explains that it has no further transitions.
+- On success, show the toast "Status changed to Interview". If the request fails, revert the change and show an error toast.
+- List changes happen from the status menu; drawer changes happen from the labelled action buttons. Dashboard status rows link to the filtered list instead of changing status in place.
 
 ### Search, filter, and sort
 
 - Search is debounced by **300ms**.
-- Filters, search, sort, page number, and the open details drawer are stored in the **URL query string** (for example `?status=interview&search=zoho&page=2&view=<id>`), so refreshing or pressing back keeps the user's view.
+- Filter, search, sort, and page state live in the URL, along with the open drawer (`?view=<id>`) and the create deep link (`?new=1`). Refreshing or using back keeps the user's view.
 - Changing a filter resets to page 1.
 
 ### Deleting
@@ -478,14 +501,15 @@ Utilities then match the design language: `bg-paper`, `text-ink`, `text-page`, `
 ```
 client/src/
 ├── components/
-│   ├── ui/                 # Button, Input, Select, Textarea, StatusTrail,
-│   │                       # Drawer, Dialog, ConfirmDialog, EmptyState,
-│   │                       # Skeleton, Pagination
+│   ├── ui/                 # Button, Input, Select, Textarea, StatusBadge,
+│   │                       # StatusTrail, Drawer, Dialog, ConfirmDialog,
+│   │                       # EmptyState, Skeleton, Pagination
 │   └── layout/             # AppShell, Sidebar, MobileTabBar, AuthLayout,
 │                           # AuthLoading, PageHeader
 ├── features/
-│   ├── applications/       # Toolbar, table, drawer, form, filters, status mutation
-│   └── dashboard/          # Follow-up list, activity chart
+│   ├── applications/       # Toolbar, table, drawer, form, StatusMenu,
+│   │                       # StatusActions, filters, status mutation
+│   └── dashboard/          # Stats, pipeline breakdown, follow-up list, activity chart
 ├── hooks/                  # useDebouncedValue, useDialog
 ├── lib/                    # API-adjacent helpers, schemas, status rules, formatting
 ├── pages/                  # Route pages
@@ -512,9 +536,12 @@ client/src/
 - A `401` from a protected request dispatches `jobtrail:unauthorized`. The provider clears the session and the login page shows "Your session expired. Log in again to continue."
 - Auth/session state lives in React context (`context/AuthProvider.jsx`). Server data (applications, dashboard) uses TanStack Query with the endpoint helpers in `src/api/`.
 - Routed pages render inside `AppShell` (`Sidebar` on desktop, `MobileTabBar` on mobile). `ProtectedRoute` guards the app; `GuestRoute` keeps signed-in users off the login and register pages.
+- Dashboard, Applications, and Account are route-level code-split; `AppShell` shows a skeleton fallback while a page chunk loads.
+- The dashboard derives its stat cards, pipeline percentages, rates, and activity momentum from the existing summary, activity, and follow-up endpoints.
+- Status changes use `StatusMenu` in the list and `StatusActions` in the drawer. Both show the current status as text and offer only named, valid transitions.
 - Form validation reuses the same rules as the server where practical and maps server `errors` back onto fields.
 - The applications view keeps `search`, `status`, `sort`, `page`, and `view` in the URL. Search updates after a 300ms debounce; filter changes reset to page 1.
 - Status changes go through `useStatusMutation` and are optimistic against the list and detail caches. Invalid transitions are not offered; the API rejects them as a second guard.
 - The application form always shows company, role, and applied date, shows status only when creating, and puts the rest under "More details".
-- Weekly activity is an accessible CSS bar chart with an `aria-label`/text summary; no chart library is bundled.
+- Weekly activity is an accessible CSS bar chart with visible per-week counts, a text summary, and a screen-reader list; no chart library is bundled.
 - Client tests use Vitest, Testing Library, and jsdom. API helpers are mocked at the module boundary; the root `npm test` runs both server and client suites.

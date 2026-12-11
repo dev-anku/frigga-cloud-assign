@@ -149,17 +149,34 @@ describe('ApplicationsPage list', () => {
 });
 
 describe('ApplicationsPage mutations', () => {
-  it('changes status from the list trail', async () => {
+  it('changes status from the list status menu', async () => {
     const user = userEvent.setup();
     renderPage();
 
     await screen.findAllByText('Razorpay');
     const table = screen.getByRole('table');
-    await user.click(within(table).getByRole('button', { name: 'Set status to Interview' }));
+    await user.click(
+      within(table).getByRole('button', {
+        name: 'Change status. Current status: Applied',
+      }),
+    );
+
+    expect(screen.getByRole('menu', { name: 'Change application status' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Move to Wishlist' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Mark as rejected' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('menuitem', { name: 'Move to Interview' }));
 
     await waitFor(() => {
       expect(updateApplicationStatus).toHaveBeenCalledWith('app-1', { status: 'interview' });
     });
+    expect(toast.success).toHaveBeenCalledWith('Status changed to Interview');
+  });
+
+  it('opens the create form from a new=1 link', async () => {
+    renderPage('/applications?new=1');
+
+    expect(await screen.findByRole('dialog', { name: 'Add application' })).toBeInTheDocument();
   });
 
   it('creates an application from the form', async () => {
@@ -253,11 +270,12 @@ describe('ApplicationsPage details drawer', () => {
 
     const drawer = await screen.findByRole('dialog');
     await within(drawer).findByText('Frontend Intern');
-    await user.click(within(drawer).getByRole('button', { name: 'Set status to Interview' }));
+    await user.click(within(drawer).getByRole('button', { name: 'Move to Interview' }));
 
     await waitFor(() => {
       expect(updateApplicationStatus).toHaveBeenCalledWith('app-1', { status: 'interview' });
     });
+    expect(toast.success).toHaveBeenCalledWith('Status changed to Interview');
   });
 
   it('edits an application from the drawer', async () => {

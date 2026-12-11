@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 11 (dashboard UI) complete — 11 of 14 phases. Polish, final QA, and screenshots remain — see [ROADMAP.md](./ROADMAP.md).
+> **Status:** Phase 12 (polish) complete — 12 of 14 phases. Final QA and screenshots/demo remain — see [ROADMAP.md](./ROADMAP.md).
 
 ## Problem
 
@@ -36,17 +36,18 @@ Implemented so far:
 - Login and register screens with inline validation, password visibility toggles, and server error mapping
 - TanStack Query client for server state and `react-hot-toast` notifications
 - Applications screen with debounced search, status filters, sorting, pagination, and session-stable URL state
-- Desktop table / mobile card list with inline status trails and click-through details
+- Desktop table / mobile card list with labelled status menus and click-through details
 - Add/edit form with react-hook-form + Zod validation and server error mapping
 - Detail drawer with editable fields, notes, newest-first status history, and edit/delete actions
-- Optimistic status changes with rollback on failure and accessible transition controls
-- Dashboard with follow-up attention list, pipeline summary, and an accessible CSS activity chart
+- Status changes that name the current stage and only offer valid next steps ("Move to Interview", "Mark as rejected"), with optimistic updates, rollback, and confirmation toasts
+- Dashboard with overview stat cards, grouped follow-ups, labelled pipeline percentages, 8-week activity momentum, and interview/offer rates
+- Route-level code splitting with a skeleton page fallback
 - ESLint, Prettier, and backend + frontend test suites
 
 Planned (see [ROADMAP.md](./ROADMAP.md)):
 
-- Final polish: accessibility pass, responsive checks, and edge-state review
-- Manual test checklist and screenshots/demo
+- Final manual QA checklist and any bugs found there
+- Seed data, README screenshots/demo, and final review
 
 ## Technologies
 
@@ -214,7 +215,7 @@ npm run format:check   # Prettier check
 
 Backend tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, search/filter/sort/pagination, and dashboard aggregation. They use `mongodb-memory-server`, so no local database is needed.
 
-Frontend tests cover the status trail (display, summary, transitions), the applications list (search, filters, pagination, create/edit/delete, drawer, status changes), and the dashboard (summary, follow-ups, activity, navigation). API modules are mocked at the boundary with Testing Library and jsdom.
+Frontend tests cover the status trail and status menu, the applications list (search, filters, pagination, create/edit/delete, drawer, status changes), and the dashboard (overview stats, follow-ups, pipeline links, activity summary, rates, navigation). API modules are mocked at the boundary with Testing Library and jsdom.
 
 ## API overview
 

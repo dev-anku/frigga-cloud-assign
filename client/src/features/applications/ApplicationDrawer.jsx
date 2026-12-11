@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Drawer } from '../../components/ui/Drawer.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { StatusTrail } from '../../components/ui/StatusTrail.jsx';
+import { StatusActions } from './StatusActions.jsx';
 import { getApplication } from '../../api/applications.js';
 import { cn } from '../../lib/cn.js';
 import {
@@ -118,13 +119,22 @@ export function ApplicationDrawer({
 
       {application && (
         <div className="space-y-6">
-          <StatusTrail
-            status={application.status}
-            history={application.statusHistory}
-            mode="interactive"
-            onChange={onStatusChange}
-            disabled={statusBusy}
-          />
+          <section aria-labelledby="progress-heading" className="space-y-3">
+            <h3 id="progress-heading" className="text-section text-ink">
+              Progress
+            </h3>
+            <StatusTrail
+              status={application.status}
+              history={application.statusHistory}
+              mode="display"
+              showCurrentLabel={false}
+            />
+            <StatusActions
+              status={application.status}
+              onChange={onStatusChange}
+              disabled={statusBusy}
+            />
+          </section>
 
           <dl className="grid gap-4 sm:grid-cols-2">
             <Detail label="Location">{application.location || '—'}</Detail>

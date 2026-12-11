@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { DashboardPage } from './DashboardPage.jsx';
@@ -23,7 +23,13 @@ function isoDaysFromToday(days) {
 
 function ApplicationsProbe() {
   const [params] = useSearchParams();
-  return <p>status: {params.get('status') ?? 'none'}</p>;
+  return (
+    <>
+      <p>status: {params.get('status') ?? 'none'}</p>
+      <p>view: {params.get('view') ?? 'none'}</p>
+      <p>new: {params.get('new') ?? 'none'}</p>
+    </>
+  );
 }
 
 function renderDashboard() {
@@ -75,37 +81,64 @@ beforeEach(() => {
 });
 
 describe('DashboardPage', () => {
-  it('renders attention items, pipeline counts, and activity summary', async () => {
+  it('renders overview stats, attention items, pipeline data, and activity insights', async () => {
     renderDashboard();
 
     expect(await screen.findByRole('heading', { name: /Priya/ })).toBeInTheDocument();
 
-    expect(await screen.findByText('Freshworks')).toBeInTheDocument();
-    expect(screen.getByText(/Follow-up overdue by 2 days/)).toBeInTheDocument();
-    expect(screen.getByText(/Follow-up in 3 days/)).toBeInTheDocument();
+    const stats = await screen.findByRole('region', { name: 'Application overview' });
+    expect(within(stats).getByText('Total applications')).toBeInTheDocument();
+    expect(within(stats).getByText('25')).toBeInTheDocument();
+    expect(within(stats).getByText('20 active · 5 closed')).toBeInTheDocument();
+    expect(within(stats).getByText('1 overdue · 1 upcoming')).toBeInTheDocument();
+    expect(within(stats).getByText('1 last week')).toBeInTheDocument();
 
-    expect(screen.getByRole('button', { name: 'Show Wishlist applications' })).toHaveTextContent(
-      '4',
-    );
-    expect(screen.getByRole('button', { name: 'Show Interview applications' })).toHaveTextContent(
-      '3',
-    );
+    const attention = screen.getByRole('region', { name: 'Needs your attention' });
+    expect(within(attention).getByText('1 overdue · 1 upcoming')).toBeInTheDocument();
+    expect(within(attention).getByText('Freshworks')).toBeInTheDocument();
+    expect(within(attention).getByText('Applied')).toBeInTheDocument();
+    expect(within(attention).getByText(/Follow-up overdue by 2 days/)).toBeInTheDocument();
+    expect(within(attention).getByText('Razorpay')).toBeInTheDocument();
+    expect(within(attention).getByText('Interview')).toBeInTheDocument();
+    expect(within(attention).getByText(/Follow-up in 3 days/)).toBeInTheDocument();
 
+    expect(screen.getByText('Pipeline overview')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', {
-        name: 'You added 9 applications over the last 8 weeks.',
-      }),
+      screen.getByRole('link', { name: 'View Interview applications: 3' }),
     ).toBeInTheDocument();
+
+    expect(screen.getByText('You added 9 applications over the last 8 weeks.')).toBeInTheDocument();
+    const glance = screen.getByRole('region', { name: 'At a glance' });
+    expect(within(glance).getByText('80%')).toBeInTheDocument();
+    expect(within(glance).getByText('16%')).toBeInTheDocument();
+    expect(within(glance).getByText('4%')).toBeInTheDocument();
   });
 
-  it('navigates to the applications list from a pipeline stop', async () => {
+  it('navigates to the applications list from a pipeline status', async () => {
     const user = userEvent.setup();
     renderDashboard();
 
-    await screen.findByRole('heading', { name: /Priya/ });
-    await user.click(await screen.findByRole('button', { name: 'Show Interview applications' }));
+    await user.click(await screen.findByRole('link', { name: 'View Interview applications: 3' }));
 
     expect(await screen.findByText('status: interview')).toBeInTheDocument();
+  });
+
+  it('opens the add application flow from the dashboard action', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await user.click(await screen.findByRole('button', { name: 'Add application' }));
+
+    expect(await screen.findByText('new: 1')).toBeInTheDocument();
+  });
+
+  it('opens a follow-up item in the applications view', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await user.click(await screen.findByRole('button', { name: /Freshworks/ }));
+
+    expect(await screen.findByText('view: app-overdue')).toBeInTheDocument();
   });
 
   it('shows the empty attention state', async () => {

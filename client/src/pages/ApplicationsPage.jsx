@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Briefcase, Plus } from 'lucide-react';
 import { Button } from '../components/ui/Button.jsx';
@@ -19,8 +20,11 @@ import { applicationKeys, dashboardKeys } from '../lib/queryKeys.js';
 
 export function ApplicationsPage() {
   const filters = useApplicationFilters();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [formState, setFormState] = useState(null);
+  const [formState, setFormState] = useState(() =>
+    searchParams.get('new') === '1' ? { mode: 'create' } : null,
+  );
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [highlightId, setHighlightId] = useState(null);
 
@@ -73,9 +77,25 @@ export function ApplicationsPage() {
 
   const openCreate = () => setFormState({ mode: 'create' });
 
+  const clearCreateParam = () => {
+    if (!searchParams.has('new')) {
+      return;
+    }
+
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+  };
+
+  const closeForm = () => {
+    setFormState(null);
+    clearCreateParam();
+  };
+
   const handleFormSaved = (saved) => {
     const wasEdit = formState?.mode === 'edit';
     setFormState(null);
+    clearCreateParam();
     setHighlightId(saved._id);
     if (wasEdit) {
       filters.setView(saved._id);
@@ -111,7 +131,7 @@ export function ApplicationsPage() {
         showClear={hasFilters}
       />
 
-      <section className="overflow-hidden rounded-panel border border-line bg-surface">
+      <section className="rounded-panel border border-line bg-surface">
         {listQuery.isError && (
           <div className="px-6 py-12 text-center">
             <p className="text-body text-ink">
@@ -194,7 +214,7 @@ export function ApplicationsPage() {
           key={formState.application?._id ?? 'create'}
           mode={formState.mode}
           application={formState.application}
-          onClose={() => setFormState(null)}
+          onClose={closeForm}
           onSaved={handleFormSaved}
         />
       )}

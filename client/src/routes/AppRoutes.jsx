@@ -1,13 +1,21 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell.jsx';
-import { AccountPage } from '../pages/AccountPage.jsx';
-import { ApplicationsPage } from '../pages/ApplicationsPage.jsx';
-import { DashboardPage } from '../pages/DashboardPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 import { RegisterPage } from '../pages/RegisterPage.jsx';
 import { GuestRoute } from './GuestRoute.jsx';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
+
+const DashboardPage = lazy(() =>
+  import('../pages/DashboardPage.jsx').then((module) => ({ default: module.DashboardPage })),
+);
+const ApplicationsPage = lazy(() =>
+  import('../pages/ApplicationsPage.jsx').then((module) => ({ default: module.ApplicationsPage })),
+);
+const AccountPage = lazy(() =>
+  import('../pages/AccountPage.jsx').then((module) => ({ default: module.AccountPage })),
+);
 
 export function AppRoutes() {
   return (

@@ -73,7 +73,10 @@ server/tests  API integration tests
 - Application list filters, search, sort, page, and the open drawer live in the URL. Change them through `useApplicationFilters`, not local component state.
 - Date-only fields (`appliedDate`, `followUpDate`) are UTC midnight values. Format and compare them with the helpers in `lib/format.js`.
 - Status changes are optimistic via `features/applications/useStatusMutation.js`; invalidate list, detail, and dashboard queries after settling.
-- The application form shows status only on create. After creation, status changes only through the interactive trail.
+- Show status as a text badge, never color alone. Use `StatusMenu` in lists and `StatusActions` in the drawer so only valid next stages are named.
+- The application form shows status only on create. After creation, status changes only through the labelled status controls.
+- Dashboard metrics are derived in `features/dashboard/` from the summary, activity, and follow-up endpoints; do not add duplicate backend endpoints for display-only numbers.
+- Protected pages are lazy-loaded in `routes/AppRoutes.jsx`; keep new page exports named and wrap routed content with the existing Suspense boundary.
 
 ## Testing requirements
 
@@ -81,7 +84,7 @@ server/tests  API integration tests
 - Backend tests use **Vitest + Supertest**; use **mongodb-memory-server** for DB integration tests.
 - Frontend tests use **Vitest + Testing Library + jsdom**; mock API modules at the boundary and render with `client/src/test/render.jsx`.
 - Required backend coverage areas: auth, ownership isolation, validation failures, status transitions, pagination/search, dashboard aggregation.
-- Required frontend coverage areas: list interactions, form flows, drawer/status changes, trail transitions, dashboard sections and navigation.
+- Required frontend coverage areas: list interactions, form flows, drawer/status changes, status menu transitions, dashboard stats/pipeline/activity/navigation.
 - `npm test` runs both suites; `npm run test:server` and `npm run test:client` run them separately.
 - Ensure `npm test`, `npm run lint`, and `npm run build` pass before finishing any task.
 - Document known limitations in `README.md`.

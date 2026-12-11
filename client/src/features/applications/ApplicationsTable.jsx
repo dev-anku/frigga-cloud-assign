@@ -1,4 +1,4 @@
-import { StatusTrail } from '../../components/ui/StatusTrail.jsx';
+import { StatusMenu } from './StatusMenu.jsx';
 import { cn } from '../../lib/cn.js';
 import { formatDateOnly, getFollowUpState } from '../../lib/format.js';
 
@@ -19,12 +19,8 @@ function FollowUpCell({ value }) {
 function StatusCell({ application, onStatusChange, statusBusy }) {
   return (
     <div onClick={(event) => event.stopPropagation()}>
-      <StatusTrail
+      <StatusMenu
         status={application.status}
-        history={application.statusHistory}
-        mode="interactive"
-        showCurrentLabel={false}
-        showRejectedLabel={false}
         onChange={(status) => onStatusChange(application, status)}
         disabled={statusBusy}
       />
@@ -51,7 +47,7 @@ export function ApplicationsTable({
               Role
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              Progress
+              Status
             </th>
             <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">
               Applied
@@ -128,11 +124,8 @@ export function ApplicationsTable({
               </span>
             </button>
             <div className="mt-2">
-              <StatusTrail
+              <StatusMenu
                 status={application.status}
-                history={application.statusHistory}
-                mode="interactive"
-                showRejectedLabel={false}
                 onChange={(status) => onStatusChange(application, status)}
                 disabled={statusBusy}
               />

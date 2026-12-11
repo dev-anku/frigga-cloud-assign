@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { updateApplicationStatus } from '../../api/applications.js';
 import { friendlyErrorMessage } from '../../lib/errors.js';
 import { applicationKeys, dashboardKeys } from '../../lib/queryKeys.js';
+import { STATUS_LABELS } from '../../lib/status.js';
 
 export function useStatusMutation() {
   const queryClient = useQueryClient();
@@ -41,6 +42,9 @@ export function useStatusMutation() {
       }
 
       return { previousLists, previousDetail };
+    },
+    onSuccess: (_data, { status }) => {
+      toast.success(`Status changed to ${STATUS_LABELS[status] ?? status}`);
     },
     onError: (error, { id }, context) => {
       context?.previousLists?.forEach(([key, data]) => {
