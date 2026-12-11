@@ -11,6 +11,10 @@ function ensureSalaryRange(salaryMin, salaryMax) {
   }
 }
 
+function mergedValue(application, data, field) {
+  return Object.hasOwn(data, field) ? data[field] : application[field];
+}
+
 function buildSort(sort) {
   if (!sort) {
     return { createdAt: -1 };
@@ -82,8 +86,8 @@ export async function updateApplication(userId, applicationId, data) {
   const application = await getApplication(userId, applicationId);
 
   ensureSalaryRange(
-    data.salaryMin ?? application.salaryMin,
-    data.salaryMax ?? application.salaryMax,
+    mergedValue(application, data, 'salaryMin'),
+    mergedValue(application, data, 'salaryMax'),
   );
 
   Object.assign(application, data);

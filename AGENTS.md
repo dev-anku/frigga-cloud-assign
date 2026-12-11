@@ -8,11 +8,11 @@ Guidance for AI agents and contributors working in this repository. Read this be
 
 ## Tech stack
 
-| Layer    | Technology                                                                                 |
-| -------- | ------------------------------------------------------------------------------------------ |
-| Frontend | React (JS/JSX), Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form + Zod |
-| Backend  | Node.js, Express, MongoDB, Mongoose, Zod, JWT, bcryptjs                                    |
-| Tooling  | ESLint (flat config), Prettier, Vitest, Supertest, mongodb-memory-server                   |
+| Layer    | Technology                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| Frontend | React (JS/JSX), Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form + Zod       |
+| Backend  | Node.js, Express, MongoDB, Mongoose, Zod, JWT, bcryptjs                                          |
+| Tooling  | ESLint (flat config), Prettier, Vitest, Testing Library, jsdom, Supertest, mongodb-memory-server |
 
 ## Repository layout
 
@@ -33,7 +33,9 @@ server/tests  API integration tests
 | Lint                   | `npm run lint`        |
 | Auto-fix lint          | `npm run lint:fix`    |
 | Format                 | `npm run format`      |
-| Test                   | `npm test`            |
+| Test (both)            | `npm test`            |
+| Test backend           | `npm run test:server` |
+| Test frontend          | `npm run test:client` |
 | Build client           | `npm run build`       |
 
 ## Coding standards
@@ -60,12 +62,28 @@ server/tests  API integration tests
 - **Auth:** `protect` middleware verifies the bearer JWT, loads the user, and sets `req.user`. Use `req.user._id` for ownership. Never return `passwordHash`.
 - Add MongoDB indexes for the fields used by filters/sorts (e.g. `{ userId, status }`, `{ userId, followUpDate }`).
 
+## Frontend conventions
+
+- Follow `DESIGN.md`. Use the Tailwind tokens (`text-ink`, `bg-paper`, `rounded-panel`, status colors) instead of hard-coded colors or ad-hoc shadows.
+- Server state flows through TanStack Query and the endpoint helpers in `client/src/api/`. Do not call `fetch` from components.
+- Auth and session state live in `AuthProvider` / `useAuth`. Read and write the JWT only through `lib/token.js`; never touch `localStorage` elsewhere.
+- `apiRequest` attaches the bearer token and emits `jobtrail:unauthorized` on a 401; the provider clears the session and redirects to login.
+- Keep pages thin. Reusable controls belong in `components/ui`, layout pieces in `components/layout`, and feature-specific pieces in `features/<feature>`.
+- Status labels, colors, and allowed transitions live in `lib/status.js`; do not duplicate the transition map in components.
+- Application list filters, search, sort, page, and the open drawer live in the URL. Change them through `useApplicationFilters`, not local component state.
+- Date-only fields (`appliedDate`, `followUpDate`) are UTC midnight values. Format and compare them with the helpers in `lib/format.js`.
+- Status changes are optimistic via `features/applications/useStatusMutation.js`; invalidate list, detail, and dashboard queries after settling.
+- The application form shows status only on create. After creation, status changes only through the interactive trail.
+
 ## Testing requirements
 
 - Every new endpoint and business rule needs tests.
 - Backend tests use **Vitest + Supertest**; use **mongodb-memory-server** for DB integration tests.
-- Required coverage areas: auth, ownership isolation, validation failures, status transitions, pagination/search, dashboard aggregation.
-- Ensure `npm test` and `npm run lint` pass before finishing any task.
+- Frontend tests use **Vitest + Testing Library + jsdom**; mock API modules at the boundary and render with `client/src/test/render.jsx`.
+- Required backend coverage areas: auth, ownership isolation, validation failures, status transitions, pagination/search, dashboard aggregation.
+- Required frontend coverage areas: list interactions, form flows, drawer/status changes, trail transitions, dashboard sections and navigation.
+- `npm test` runs both suites; `npm run test:server` and `npm run test:client` run them separately.
+- Ensure `npm test`, `npm run lint`, and `npm run build` pass before finishing any task.
 - Document known limitations in `README.md`.
 
 ## API conventions

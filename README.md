@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 6 (dashboard aggregation) complete. Core features are in progress — see [ROADMAP.md](./ROADMAP.md).
+> **Status:** Phase 11 (dashboard UI) complete — 11 of 14 phases. Polish, final QA, and screenshots remain — see [ROADMAP.md](./ROADMAP.md).
 
 ## Problem
 
@@ -31,21 +31,34 @@ Implemented so far:
 - Search, filter, sort, and server-side pagination with `meta` (page, limit, total, totalPages)
 - Dashboard insights via MongoDB aggregation: status breakdown, weekly activity, and follow-ups
 - Centralized error handling with a consistent JSON response shape
-- React + Vite + Tailwind client with API connectivity check
-- ESLint, Prettier, and API integration tests
+- React + Vite + Tailwind client with a shared design system, routing, and app shell
+- Auth-aware frontend: session bootstrap, protected routes, and 401 handling that returns users to the login page
+- Login and register screens with inline validation, password visibility toggles, and server error mapping
+- TanStack Query client for server state and `react-hot-toast` notifications
+- Applications screen with debounced search, status filters, sorting, pagination, and session-stable URL state
+- Desktop table / mobile card list with inline status trails and click-through details
+- Add/edit form with react-hook-form + Zod validation and server error mapping
+- Detail drawer with editable fields, notes, newest-first status history, and edit/delete actions
+- Optimistic status changes with rollback on failure and accessible transition controls
+- Dashboard with follow-up attention list, pipeline summary, and an accessible CSS activity chart
+- ESLint, Prettier, and backend + frontend test suites
 
 Planned (see [ROADMAP.md](./ROADMAP.md)):
 
-- React application UI, auth pages, and dashboard
-- Client-side form validation with clear error messages
+- Final polish: accessibility pass, responsive checks, and edge-state review
+- Manual test checklist and screenshots/demo
 
 ## Technologies
 
-| Layer    | Technology                                                                       |
-| -------- | -------------------------------------------------------------------------------- |
-| Frontend | React, Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form, Zod |
-| Backend  | Node.js, Express, MongoDB, Mongoose, Zod, JWT, bcryptjs                          |
-| Tooling  | ESLint, Prettier, Vitest, Supertest, mongodb-memory-server                       |
+| Layer    | Technology                                                                         |
+| -------- | ---------------------------------------------------------------------------------- |
+| Frontend | React, Vite, Tailwind CSS v4, React Router, TanStack Query, react-hook-form, Zod   |
+| Backend  | Node.js, Express, MongoDB, Mongoose, Zod, JWT, bcryptjs                            |
+| Tooling  | ESLint, Prettier, Vitest, Testing Library, jsdom, Supertest, mongodb-memory-server |
+
+## Design
+
+The UI follows the design system in [DESIGN.md](./DESIGN.md): calm neutral surfaces, a single pine accent, a five-color status scale, and a restrained type and spacing scale. Tokens are defined once as CSS variables and exposed to Tailwind v4 with `@theme` in `client/src/index.css`.
 
 ## Architecture
 
@@ -74,7 +87,8 @@ jobtrail/
 │  │  ├─ hooks/        # custom hooks
 │  │  ├─ lib/          # validators, formatters, constants
 │  │  ├─ pages/        # route pages
-│  │  └─ routes/       # router and protected routes
+│  │  ├─ routes/       # router and protected routes
+│  │  └─ test/         # Vitest setup and render helpers
 ├─ server/
 │  ├─ src/
 │  │  ├─ config/       # environment and database config
@@ -191,12 +205,16 @@ npm start              # runs the API from server/
 ## Testing
 
 ```bash
-npm test               # server test suite (Vitest + Supertest)
+npm test               # backend + frontend suites
+npm run test:server    # Vitest + Supertest
+npm run test:client    # Vitest + Testing Library (jsdom)
 npm run lint           # ESLint
 npm run format:check   # Prettier check
 ```
 
-Current tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, search/filter/sort/pagination, and dashboard aggregation. Tests use `mongodb-memory-server`, so no local database is needed.
+Backend tests cover the health endpoint, the 404 error shape, the full auth flow, application CRUD with cross-user ownership isolation, status transitions/history, search/filter/sort/pagination, and dashboard aggregation. They use `mongodb-memory-server`, so no local database is needed.
+
+Frontend tests cover the status trail (display, summary, transitions), the applications list (search, filters, pagination, create/edit/delete, drawer, status changes), and the dashboard (summary, follow-ups, activity, navigation). API modules are mocked at the boundary with Testing Library and jsdom.
 
 ## API overview
 
@@ -232,18 +250,20 @@ The list response includes `meta: { page, limit, total, totalPages }`. `GET /api
 
 Status transitions: `wishlist → applied → interview → offer → rejected`, with `applied → offer`, `interview → rejected`, and other forward/rejection combinations allowed per the central transition map. `rejected` is terminal.
 
-More endpoints are added in later phases; see [ROADMAP.md](./ROADMAP.md).
+All core endpoints are implemented; see [ROADMAP.md](./ROADMAP.md) for the remaining polish and QA phases.
 
 ## Screenshots / demo
 
-_Screenshots and a short demo GIF will be added once the core UI is built (Phase 14)._
+_Screenshots and a short demo GIF will be added in Phase 14._
 
 ## Known limitations
 
-- The React UI (auth, applications, dashboard pages) is not implemented yet.
+- Status is set when creating an application; after that it changes only through the pipeline trail, which enforces the transition map.
 - Weekly activity is bucketed by `createdAt` in UTC, not by `appliedDate`.
+- The activity chart is a lightweight CSS bar chart rather than a charting library.
 - No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
 - No rate limiting on auth endpoints yet.
+- No end-to-end browser tests yet (component and API integration tests only).
 - No deployment is included; the app runs locally.
 - MongoDB must be available for local runs (tests use an in-memory server).
 

@@ -164,6 +164,43 @@ describe('PATCH /api/applications/:id', () => {
     expect(res.body.data.application.followUpDate).toContain('2026-01-15');
   });
 
+  it('clears optional fields when they are null', async () => {
+    const token = await register(OWNER);
+    const created = await createApplication(token);
+    const id = created.body.data.application._id;
+
+    const res = await request(app).patch(`/api/applications/${id}`).set(withAuth(token)).send({
+      location: null,
+      jobLink: null,
+      salaryMin: null,
+      salaryMax: null,
+      notes: null,
+    });
+
+    expect(res.status).toBe(200);
+    const updated = res.body.data.application;
+    expect(updated.location ?? null).toBeNull();
+    expect(updated.jobLink ?? null).toBeNull();
+    expect(updated.salaryMin ?? null).toBeNull();
+    expect(updated.salaryMax ?? null).toBeNull();
+    expect(updated.notes ?? null).toBeNull();
+  });
+
+  it('allows clearing salaryMax while raising salaryMin', async () => {
+    const token = await register(OWNER);
+    const created = await createApplication(token);
+    const id = created.body.data.application._id;
+
+    const res = await request(app)
+      .patch(`/api/applications/${id}`)
+      .set(withAuth(token))
+      .send({ salaryMin: 120000, salaryMax: null });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.application.salaryMin).toBe(120000);
+    expect(res.body.data.application.salaryMax ?? null).toBeNull();
+  });
+
   it('does not allow changing status through the update endpoint', async () => {
     const token = await register(OWNER);
     const created = await createApplication(token);

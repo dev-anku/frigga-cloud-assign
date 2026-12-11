@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes, useSearchParams } from 'react-router-dom';
+import { DashboardPage } from './DashboardPage.jsx';
+import { renderWithProviders } from '../test/render.jsx';
+import { getActivity, getFollowUps, getSummary } from '../api/dashboard.js';
+
+vi.mock('../context/auth-context.js', () => ({
+  useAuth: () => ({ user: { name: 'Priya Sharma' } }),
+}));
+
+vi.mock('../api/dashboard.js', () => ({
+  getSummary: vi.fn(),
+  getActivity: vi.fn(),
+  getFollowUps: vi.fn(),
+}));
+
+function isoDaysFromToday(days) {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days)).toISOString();
+}
+
+function ApplicationsProbe() {
+  const [params] = useSearchParams();
+  return <p>status: {params.get('status') ?? 'none'}</p>;
+}
+
+function renderDashboard() {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/" element={<DashboardPage />} />
+      <Route path="/applications" element={<ApplicationsProbe />} />
+    </Routes>,
+  );
+}
+
+beforeEach(() => {
+  getSummary.mockResolvedValue({
+    total: 25,
+    byStatus: { wishlist: 4, applied: 12, interview: 3, offer: 1, rejected: 5 },
+  });
+  getActivity.mockResolvedValue({
+    weeks: [
+      { weekStart: isoDaysFromToday(-49), count: 2 },
+      { weekStart: isoDaysFromToday(-42), count: 0 },
+      { weekStart: isoDaysFromToday(-35), count: 1 },
+      { weekStart: isoDaysFromToday(-28), count: 3 },
+      { weekStart: isoDaysFromToday(-21), count: 0 },
+      { weekStart: isoDaysFromToday(-14), count: 0 },
+      { weekStart: isoDaysFromToday(-7), count: 1 },
+      { weekStart: isoDaysFromToday(0), count: 2 },
+    ],
+  });
+  getFollowUps.mockResolvedValue({
+    overdue: [
+      {
+        _id: 'app-overdue',
+        company: 'Freshworks',
+        role: 'MERN Intern',
+        status: 'applied',
+        followUpDate: isoDaysFromToday(-2),
+      },
+    ],
+    upcoming: [
+      {
+        _id: 'app-upcoming',
+        company: 'Razorpay',
+        role: 'Frontend Intern',
+        status: 'interview',
+        followUpDate: isoDaysFromToday(3),
+      },
+    ],
+  });
+});
+
+describe('DashboardPage', () => {
+  it('renders attention items, pipeline counts, and activity summary', async () => {
+    renderDashboard();
+
+    expect(await screen.findByRole('heading', { name: /Priya/ })).toBeInTheDocument();
+
+    expect(await screen.findByText('Freshworks')).toBeInTheDocument();
+    expect(screen.getByText(/Follow-up overdue by 2 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Follow-up in 3 days/)).toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: 'Show Wishlist applications' })).toHaveTextContent(
+      '4',
+    );
+    expect(screen.getByRole('button', { name: 'Show Interview applications' })).toHaveTextContent(
+      '3',
+    );
+
+    expect(
+      screen.getByRole('img', {
+        name: 'You added 9 applications over the last 8 weeks.',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('navigates to the applications list from a pipeline stop', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await screen.findByRole('heading', { name: /Priya/ });
+    await user.click(await screen.findByRole('button', { name: 'Show Interview applications' }));
+
+    expect(await screen.findByText('status: interview')).toBeInTheDocument();
+  });
+
+  it('shows the empty attention state', async () => {
+    getFollowUps.mockResolvedValue({ overdue: [], upcoming: [] });
+
+    renderDashboard();
+
+    expect(await screen.findByText('Nothing needs your attention right now.')).toBeInTheDocument();
+  });
+
+  it('shows a retry state when a section fails', async () => {
+    getSummary.mockRejectedValue(new Error('failed'));
+
+    renderDashboard();
+
+    expect(await screen.findByText(/Couldn't load this section/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});

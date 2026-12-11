@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 6 / 14 phases complete (~43%)
+**Overall progress:** 11 / 14 phases complete (~79%)
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -60,42 +60,42 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] `GET /api/dashboard/followups` (upcoming + overdue)
 - [x] Tests for aggregation results
 
-## Phase 7 — Frontend foundation `[ ]`
+## Phase 7 — Frontend foundation `[x]`
 
-- [ ] React Router setup
-- [ ] `AuthProvider` + token persistence
-- [ ] API client with auth header + 401 handling
-- [ ] `ProtectedRoute`
-- [ ] Shared layout (nav/sidebar)
-- [ ] TanStack Query setup
+- [x] React Router setup
+- [x] `AuthProvider` + token persistence
+- [x] API client with auth header + 401 handling
+- [x] `ProtectedRoute`
+- [x] Shared layout (nav/sidebar)
+- [x] TanStack Query setup
 
-## Phase 8 — Auth UI `[ ]`
+## Phase 8 — Auth UI `[x]`
 
-- [ ] Login page
-- [ ] Register page
-- [ ] Form validation + error display
-- [ ] Redirect after auth
+- [x] Login page
+- [x] Register page
+- [x] Form validation + error display
+- [x] Redirect after auth
 
-## Phase 9 — Applications UI `[ ]`
+## Phase 9 — Applications UI `[x]`
 
-- [ ] Applications list (table/cards)
-- [ ] Search, status filter, sort, pagination controls
-- [ ] Create/edit form (modal or page)
-- [ ] Delete with confirmation
-- [ ] Empty/loading/error states
+- [x] Applications list (table/cards)
+- [x] Search, status filter, sort, pagination controls
+- [x] Create/edit form (modal or page)
+- [x] Delete with confirmation
+- [x] Empty/loading/error states
 
-## Phase 10 — Application detail + timeline `[ ]`
+## Phase 10 — Application detail + timeline `[x]`
 
-- [ ] Detail page
-- [ ] Status history timeline
-- [ ] Status change control
-- [ ] Edit/delete actions
+- [x] Detail drawer (list row opens the right-side drawer)
+- [x] Status history timeline
+- [x] Status change control
+- [x] Edit/delete actions
 
-## Phase 11 — Dashboard UI `[ ]`
+## Phase 11 — Dashboard UI `[x]`
 
-- [ ] Status breakdown cards
-- [ ] Weekly activity chart
-- [ ] Upcoming/overdue follow-up list
+- [x] Status breakdown cards
+- [x] Weekly activity chart
+- [x] Upcoming/overdue follow-up list
 
 ## Phase 12 — Polish `[ ]`
 
@@ -105,10 +105,10 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [ ] Accessibility basics (labels, focus states)
 - [ ] Consistent design system tweaks
 
-## Phase 13 — Testing `[ ]`
+## Phase 13 — Testing `[~]`
 
-- [ ] Backend integration suite complete
-- [ ] Key frontend component tests
+- [x] Backend integration suite complete
+- [x] Key frontend component tests (applications, detail drawer, dashboard, status trail)
 - [ ] Manual test checklist documented
 - [ ] Bug fixes from testing
 
