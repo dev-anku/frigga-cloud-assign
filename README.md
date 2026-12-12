@@ -2,7 +2,7 @@
 
 JobTrail is a full-stack **job application tracker** built with the MERN stack. It gives job seekers a private workspace to record every application, move it through a hiring pipeline, and stay on top of follow-ups instead of juggling spreadsheets and notes.
 
-> **Status:** Phase 14 complete — all 14 phases, final QA, demo data, and documentation are done. See [ROADMAP.md](./ROADMAP.md) for the phase log.
+> **Status:** Phase 14 complete. Deployment configuration for Cloudflare Pages, Render, and MongoDB Atlas is included; live provisioning is pending. See [ROADMAP.md](./ROADMAP.md) for the phase log.
 
 ## Problem
 
@@ -44,11 +44,11 @@ Implemented:
 - Route-level code splitting with a skeleton page fallback
 - Repeatable demo seed with 17 applications across every pipeline stage
 - ESLint, Prettier, and backend + frontend test suites, plus a documented manual QA pass
+- Free-tier deployment configuration for Cloudflare Pages, Render, and MongoDB Atlas
 
 Optional backlog (see [ROADMAP.md](./ROADMAP.md)):
 
 - End-to-end browser suite with Playwright
-- Deployment guide (Render, Vercel, Atlas)
 - CSV export of applications
 
 ## Technologies
@@ -82,6 +82,8 @@ route → controller → service → model
 ```
 frigga-cloud-assign/
 ├─ client/
+│  ├─ public/
+│  │  └─ _redirects    # Cloudflare Pages SPA fallback
 │  ├─ src/
 │  │  ├─ api/          # HTTP client and endpoint functions
 │  │  ├─ components/   # shared UI components
@@ -108,6 +110,7 @@ frigga-cloud-assign/
 │  └─ tests/           # API integration tests
 ├─ docs/
 │  └─ screenshots/     # README screenshots
+├─ render.yaml         # Render Blueprint for the API
 ├─ AGENTS.md
 ├─ DESIGN.md
 ├─ ROADMAP.md
@@ -179,9 +182,9 @@ cp client/.env.example client/.env
 
 ### Client (`client/.env`, optional)
 
-| Variable       | Default | Description                               |
-| -------------- | ------- | ----------------------------------------- |
-| `VITE_API_URL` | `/api`  | API base URL (proxied by Vite by default) |
+| Variable       | Default | Description                                                             |
+| -------------- | ------- | ----------------------------------------------------------------------- |
+| `VITE_API_URL` | `/api`  | API base URL; set to the Render API URL ending in `/api` in production. |
 
 ## Running the application
 
@@ -226,6 +229,94 @@ The seed is safe to rerun. It resets only the demo account's records and never t
 npm run build          # builds client into client/dist
 npm start              # runs the API from server/
 ```
+
+## Deployment
+
+The free-tier deployment target is:
+
+```
+Cloudflare Pages (React)  ──HTTPS/JSON──▶  Render (Express)  ──Mongoose──▶  MongoDB Atlas
+```
+
+- Cloudflare Pages serves the static Vite build and handles SPA routing.
+- Render runs the existing Express API with bcrypt and JWT unchanged.
+- MongoDB Atlas Free (M0) stores users and applications.
+- `render.yaml` defines the API service; `client/public/_redirects` provides the Pages fallback.
+
+### 1. Create the Atlas database
+
+1. Create a **Free** Atlas cluster on AWS in the region closest to Render. The
+   Blueprint uses `oregon`, so `us-west-2` is a good match.
+2. Create a database user with read/write access to the `jobtrail` database.
+3. Under **Network Access**, add the Render service's outbound IP ranges. Add your
+   local IP while seeding and remove it afterward. If the ranges are unavailable,
+   `0.0.0.0/0` works but is less restrictive.
+4. Copy the driver connection string. Include the database name, for example
+   `mongodb+srv://user:password@cluster.example.mongodb.net/jobtrail?retryWrites=true&w=majority`.
+
+### 2. Seed the demo account
+
+From the repository root, run the existing seed against Atlas:
+
+```bash
+MONGO_URI='mongodb+srv://.../jobtrail?...' npm run seed
+```
+
+This creates `demo@jobtrail.dev` / `demo12345` and 17 applications. The account is
+public and editable; rerun the command to reset only the demo account.
+
+### 3. Deploy the API on Render
+
+1. Create a new **Blueprint** in Render and select this repository. Render reads
+   `render.yaml` automatically.
+2. The Blueprint provisions a free Node web service from `server/` with:
+   - Build: `npm ci`
+   - Start: `npm start`
+   - Health check: `/api/health`
+   - Node 22, `NODE_ENV=production`, and a generated `JWT_SECRET`
+3. Provide the prompted values:
+   - `MONGO_URI`: the Atlas connection string
+   - `CLIENT_ORIGIN`: the Cloudflare Pages origin, without a trailing slash
+4. If `jobtrail-frigga-api` is already taken, rename the service in `render.yaml`
+   before creating the Blueprint. If you create the service manually, set the same
+   environment variables and root directory.
+5. Confirm the deploy logs show MongoDB connected and open
+   `https://<render-service>.onrender.com/api/health`.
+
+`CLIENT_ORIGIN` can be updated after Pages is deployed; redeploy the API after
+changing it.
+
+### 4. Deploy the client on Cloudflare Pages
+
+1. Create a Pages project from the same GitHub repository.
+2. Use these build settings:
+
+   | Setting          | Value                                       |
+   | ---------------- | ------------------------------------------- |
+   | Root directory   | `client`                                    |
+   | Framework preset | Vite                                        |
+   | Build command    | `npm ci && npm run build`                   |
+   | Output directory | `dist`                                      |
+   | `NODE_VERSION`   | `22`                                        |
+   | `VITE_API_URL`   | `https://<render-service>.onrender.com/api` |
+
+3. `VITE_API_URL` must include `/api`. If it is omitted, the production client
+   requests `/api` from Pages and the SPA fallback returns HTML instead of JSON.
+4. After Pages deploys, copy its production URL (or custom domain) into Render's
+   `CLIENT_ORIGIN` and redeploy the API.
+5. Verify a hard refresh on `/dashboard` and `/applications` works. This depends on
+   `client/public/_redirects`.
+
+### Free-tier notes
+
+- Render Free spins down after 15 minutes idle; the first API request can take about
+  a minute while it wakes.
+- Atlas Free has 512 MB of storage, about 100 operations/second, and may pause after
+  30 days without a connection.
+- Cloudflare Pages static hosting is free with 500 builds per month and unlimited
+  static requests; only Render and Atlas usage is limited as above.
+- Preview Pages deployments have different origins. Add each preview origin to
+  CORS separately or use the production deployment only.
 
 ## Testing
 
@@ -297,7 +388,10 @@ All core endpoints are implemented and covered by the automated suites.
 - No refresh-token rotation; JWTs simply expire after `JWT_EXPIRES_IN`.
 - No rate limiting on auth endpoints yet.
 - No automated end-to-end browser suite; the completed manual browser pass and expected outcomes are documented in [TESTING.md](./TESTING.md).
-- No deployment is included; the app runs locally.
+- Deployment requires a Cloudflare Pages, Render, and MongoDB Atlas account; the checked-in configuration is not a live deployment by itself.
+- Render Free cold starts can add about a minute to the first API request after idle.
+- Atlas Free is limited to 512 MB, about 100 operations/second, and may pause after 30 days without connections.
+- The seeded demo account is public and editable.
 - MongoDB must be available for local runs (tests use an in-memory server).
 
 ## Roadmap
