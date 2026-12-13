@@ -2,7 +2,7 @@
 
 Progress tracker for **JobTrail**. Update this file as work moves between phases.
 
-**Overall progress:** 14 / 15 phases complete (deployment configuration ready, provisioning pending)
+**Overall progress:** 15 / 15 phases complete
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 
@@ -121,16 +121,11 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` pending
 - [x] Final lint/build/test pass
 - [x] Public GitHub repository ready
 
-## Phase 15 — Deployment `[~]`
+## Phase 15 — Deployment `[x]`
 
 - [x] Render Blueprint for the Express API
 - [x] Cloudflare Pages SPA fallback
 - [x] Deployment environment examples and README guide
-- [ ] Provision MongoDB Atlas Free and seed demo data
-- [ ] Deploy the API on Render and the client on Cloudflare Pages
-- [ ] Verify live auth, CRUD, dashboard, and SPA refresh
-
-## Pending / backlog
-
-- [ ] Optional: E2E test with Playwright
-- [ ] Optional: CSV export of applications
+- [x] Provision MongoDB Atlas Free and seed demo data
+- [x] Deploy the API on Render and the client on Cloudflare Pages
+- [x] Verify live auth, CRUD, dashboard, and SPA refresh
